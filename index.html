@@ -1,98 +1,761 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#101b1c">
-<title>حُکم‌خانه | بازی آنلاین حکم</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0e0b09">
+<title>حکم ۴ نفره سه‌بعدی</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
-:root{--bg:#0d1718;--panel:#172627;--panel2:#203334;--gold:#e5bd69;--gold2:#f6dfa0;--cream:#f6f0df;--muted:#a9b9b1;--green:#1d5b49;--red:#c85e56}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 20%,#28433a 0,#142524 42%,#0b1416 100%);color:var(--cream);font-family:Vazirmatn,Tahoma,sans-serif;min-height:100vh;overflow-x:hidden}button,input{font:inherit}button{cursor:pointer;border:0}.hidden{display:none!important}
-#loading{position:fixed;inset:0;z-index:20;background:radial-gradient(circle,#234238,#0b1416 70%);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;transition:opacity .6s}.brand-mark{width:88px;height:88px;border:2px solid var(--gold);border-radius:26px;display:grid;place-items:center;font-size:42px;color:var(--gold);box-shadow:0 0 45px #e5bd6933;transform:rotate(45deg)}.brand-mark span{transform:rotate(-45deg)}.loadingbar{width:210px;height:5px;background:#ffffff20;border-radius:9px;overflow:hidden}.loadingbar i{display:block;width:40%;height:100%;background:var(--gold);animation:load 1.4s infinite}@keyframes load{to{transform:translateX(-250%)}} 
-header{max-width:1180px;margin:auto;padding:20px 22px;display:flex;align-items:center;justify-content:space-between}.logo{display:flex;align-items:center;gap:12px}.logo-icon{width:45px;height:45px;border:1px solid var(--gold);border-radius:14px;display:grid;place-items:center;color:var(--gold);font-size:23px;background:#e5bd6910}.logo h1{font-size:21px;margin:0;font-weight:900}.logo small{display:block;color:var(--muted);font-size:11px}.pill{border:1px solid #ffffff20;background:#ffffff0b;padding:8px 13px;border-radius:30px;color:var(--muted);font-size:12px}
-main{max-width:1180px;margin:auto;padding:12px 22px 50px}.hero{text-align:center;padding:24px 0 30px}.eyebrow{color:var(--gold);font-size:12px;letter-spacing:2px}.hero h2{font-size:clamp(28px,5vw,48px);margin:9px 0 8px;font-weight:900}.hero p{color:var(--muted);margin:0;font-size:14px}
-.lobby{max-width:780px;margin:10px auto;background:linear-gradient(145deg,#203536ee,#142425ee);border:1px solid #ffffff16;border-radius:25px;padding:24px;box-shadow:0 25px 80px #0005}.lobby h3{margin:0 0 5px;font-size:19px}.sub{color:var(--muted);font-size:12px;margin:0 0 20px}.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mode{padding:18px;border:1px solid #ffffff1b;border-radius:17px;background:#ffffff08;color:var(--cream);text-align:right;transition:.2s}.mode:hover,.mode.active{border-color:var(--gold);background:#e5bd6912;transform:translateY(-2px)}.mode b{display:block;font-size:16px;margin-bottom:5px}.mode span{color:var(--muted);font-size:11px}.fieldrow{display:flex;gap:10px;margin-top:15px;flex-wrap:wrap}.fieldrow input{flex:1;min-width:150px;background:#0d191a;border:1px solid #ffffff20;border-radius:12px;padding:12px;color:white;outline:none}.btn{padding:12px 20px;border-radius:12px;font-weight:800;transition:.2s}.primary{background:linear-gradient(135deg,#f1d58e,#c89a43);color:#182321;box-shadow:0 7px 20px #d5aa5540}.primary:hover{filter:brightness(1.08);transform:translateY(-1px)}.secondary{background:#ffffff12;color:var(--cream);border:1px solid #ffffff20}.hint{font-size:11px;color:var(--muted);line-height:1.9;margin-top:14px}.divider{height:1px;background:#ffffff15;margin:20px 0}
-#game{max-width:1100px;margin:0 auto}.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 13px;flex-wrap:wrap}.scorebox{display:flex;gap:9px}.score{background:#172a2a;border:1px solid #ffffff17;border-radius:13px;padding:8px 14px;font-size:12px}.score strong{color:var(--gold);font-size:17px;margin-right:5px}.table{height:430px;position:relative;border-radius:28px;border:10px solid #563f2b;background:radial-gradient(ellipse,#237457 0,#14543f 58%,#103d31 100%);box-shadow:inset 0 0 0 2px #c79c5d66,inset 0 0 60px #061e18,0 20px 55px #0006;overflow:hidden}.table:before{content:"";position:absolute;inset:12px;border:1px solid #ffffff24;border-radius:20px;pointer-events:none}.table-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;min-width:180px}.round-label{color:#d9e9d8;font-size:11px;opacity:.8}.trump{font-size:28px;margin:4px}.trump.red{color:#ffb5a9}.trump.black{color:#f4f0dc}.turnmsg{font-size:11px;color:#d9e9d8}.seat{position:absolute;display:flex;align-items:center;gap:8px;z-index:2}.seat .avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(145deg,#e5bd69,#986c35);display:grid;place-items:center;color:#182321;font-weight:900;border:3px solid #f5d992;box-shadow:0 3px 12px #0006}.seat .name{font-size:11px;font-weight:700}.seat .count{font-size:10px;color:#d0dfd3}.seat.active .avatar{box-shadow:0 0 0 4px #f7d98b66,0 0 25px #f7d98b88}.north{top:18px;left:50%;transform:translateX(-50%);flex-direction:column}.south{bottom:15px;left:50%;transform:translateX(-50%);flex-direction:column}.west{left:18px;top:50%;transform:translateY(-50%);flex-direction:column}.east{right:18px;top:50%;transform:translateY(-50%);flex-direction:column}.played{position:absolute;left:50%;top:50%;width:210px;height:145px;transform:translate(-50%,-50%);z-index:3}.played-card{position:absolute;width:60px;height:86px;background:#fff9e9;color:#192322;border-radius:8px;border:1px solid #d5c9a9;box-shadow:0 4px 12px #0005;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:20px}.played-card small{font-size:13px}.pc0{left:75px;top:0}.pc1{left:145px;top:30px}.pc2{left:75px;top:60px}.pc3{left:5px;top:30px}.redcard{color:#bd3838}.hand-area{margin-top:17px;text-align:center}.hand-label{font-size:11px;color:var(--muted);margin-bottom:8px}.hand{display:flex;justify-content:center;direction:ltr;min-height:110px;padding:5px 0 12px;overflow-x:auto}.card{width:63px;height:94px;flex:0 0 63px;margin:0 -7px;border-radius:9px;background:linear-gradient(150deg,#fffdf4,#e9e0ca);border:1px solid #c9bea4;color:#172321;box-shadow:0 5px 12px #0005;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;position:relative;transition:.15s;direction:ltr}.card .rank{font-size:19px;line-height:1.1}.card .suit{font-size:22px}.card.redcard{color:#c43c3c}.card.playable:hover{transform:translateY(-13px);box-shadow:0 10px 20px #0007}.card.disabled{opacity:.55;filter:grayscale(.4)}.card.back{background:repeating-linear-gradient(45deg,#244e43,#244e43 5px,#1c4038 5px,#1c4038 10px);border:2px solid #d8bd7c}.actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:8px 0}.notice{min-height:24px;text-align:center;color:var(--gold2);font-size:12px}.modal{position:fixed;inset:0;background:#06100fce;z-index:10;display:grid;place-items:center;padding:20px}.modalbox{width:min(440px,100%);background:#1b3030;border:1px solid #e5bd6955;border-radius:22px;padding:24px;text-align:center;box-shadow:0 20px 70px #0009}.modalbox h3{margin:0 0 8px}.modalbox p{color:var(--muted);font-size:13px;line-height:1.9}.suits{display:flex;justify-content:center;gap:12px;margin:20px 0}.suitbtn{width:65px;height:65px;border-radius:15px;background:#f4eedf;color:#172321;font-size:30px}.suitbtn.redcard{color:#c43c3c}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d3331;border:1px solid #e5bd69aa;padding:10px 17px;border-radius:12px;font-size:12px;z-index:30;box-shadow:0 8px 30px #0008}
-footer{text-align:center;color:#71857c;font-size:10px;margin-top:24px}
-@media(max-width:600px){header{padding:14px}.hero{padding:15px 0 20px}main{padding:8px 12px 35px}.lobby{padding:17px}.table{height:390px;border-width:7px}.seat .avatar{width:34px;height:34px}.west{left:7px}.east{right:7px}.seat .name{font-size:10px}.played-card{width:51px;height:75px}.pc0{left:79px}.pc1{left:137px}.pc2{left:79px}.pc3{left:21px}.played{width:190px;height:130px}.card{width:54px;height:83px;flex-basis:54px;margin:0 -8px}.hand{min-height:96px}.score{padding:7px 9px}.topbar{justify-content:center}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#0e0b09;overflow:hidden;font-family:Vazirmatn,Tahoma,"Segoe UI",system-ui,sans-serif;color:#f4efe6;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 8px) 8px 0}
+#score{margin:0 auto;max-width:420px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(10,20,14,.74);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:8px 14px}
+#score .team{display:flex;align-items:center;gap:8px;font-size:14px}
+#score .team b{font-size:26px;color:#ffd54a;min-width:24px;text-align:center}
+#score .mid{text-align:center;font-size:13px;line-height:1.5}
+#trumpBadge{font-weight:bold;font-size:15px}
+#hakemTxt{opacity:.8;font-size:12px}
+#tricks{margin:6px auto 0;width:fit-content;font-size:13px;background:rgba(10,20,14,.6);border-radius:12px;padding:3px 12px}
+#tricks b{color:#ffd54a}
+#msg{margin:8px auto 0;width:fit-content;max-width:92vw;text-align:center;font-size:15px;background:rgba(0,0,0,.55);border-radius:14px;padding:6px 14px;min-height:30px}
+#restart{position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 10px);z-index:5;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(10,20,14,.7);color:#fff;font-size:20px}
+#labels{position:fixed;inset:0;pointer-events:none}
+.seatlabel{position:fixed;left:0;top:0;padding:3px 10px;border-radius:12px;font-size:13px;background:rgba(10,10,10,.7);border:2px solid transparent;white-space:nowrap}
+.seatlabel.us{background:rgba(30,80,150,.8)}
+.seatlabel.them{background:rgba(150,45,45,.8)}
+.seatlabel.active{border-color:#ffd54a;box-shadow:0 0 14px #ffd54a}
+#modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);z-index:10;padding:16px}
+#modal.show{display:flex}
+#modal.top{align-items:flex-start;padding-top:calc(env(safe-area-inset-top) + 120px);background:transparent;pointer-events:none}
+#modal.top .panel{pointer-events:auto}
+.panel{background:rgba(18,28,22,.96);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:20px;max-width:400px;width:100%;text-align:center;line-height:1.9;font-size:15px}
+.panel h2{margin:0 0 8px;font-size:22px;color:#ffd54a}
+.panel .small{font-size:13px;opacity:.8}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+.btns button{flex:1 1 40%;min-height:48px;border-radius:14px;border:none;background:#2e8b57;color:#fff;font-size:17px;font-family:inherit;font-weight:bold}
+.btns button.red{color:#ffb3b3}
+.btns button.alt{background:#37474f}
+.btns button:active{transform:scale(.97)}
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
-<div id="loading"><div class="brand-mark"><span>♠</span></div><div style="font-size:26px;font-weight:900">حُکم‌خانه</div><div style="color:#a9b9b1;font-size:12px">میزت رو بچین، بازی شروع می‌شه...</div><div class="loadingbar"><i></i></div></div>
-<header><div class="logo"><div class="logo-icon">♠</div><div><h1>حُکم‌خانه</h1><small>بازی اصیل حکم، با حال‌وهوای تازه</small></div></div><div class="pill">✦ نسخه آزمایشی ۱.۰</div></header>
-<main>
-<section id="lobby">
- <div class="hero"><div class="eyebrow">چهار بازیکن · دو تیم · یک برنده</div><h2>میز حکم منتظرته</h2><p>یارانت رو پیدا کن یا با هوش مصنوعی بازی کن.</p></div>
- <div class="lobby"><h3>چطور بازی کنیم؟</h3><p class="sub">حالت دلخواهت رو انتخاب کن و وارد زمین شو.</p>
-  <div class="mode-grid">
-   <button class="mode active" id="soloMode"><b>🤖 بازی با هوش مصنوعی</b><span>شروع فوری با سه رقیب و هم‌تیمی هوشمند</span></button>
-   <button class="mode" id="onlineMode"><b>🌐 بازی آنلاین دوستانه</b><span>ساخت اتاق یا پیوستن با کد اتاق</span></button>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="score">
+    <div class="team"><span>ما</span><b id="sUs">۰</b></div>
+    <div class="mid"><div id="trumpBadge">حکم: —</div><div id="hakemTxt">&nbsp;</div></div>
+    <div class="team"><b id="sThem">۰</b><span>آن‌ها</span></div>
   </div>
-  <div id="onlineFields" class="hidden">
-   <div class="fieldrow"><button class="btn primary" id="createRoom">ساخت اتاق</button><input id="roomCode" placeholder="کد اتاق دوستت"><button class="btn secondary" id="joinRoom">پیوستن</button></div>
-   <div class="hint">برای بازی آنلاین، اتصال اینترنت لازم است. میزبان کد اتاق را برای دوستانش می‌فرستد. اگر تا ۲ دقیقه ظرفیت میز کامل نشود، صندلی‌های خالی با هوش مصنوعی پر می‌شوند.</div>
-  </div>
-  <div class="divider"></div>
-  <div class="fieldrow"><button class="btn primary" id="startSolo" style="width:100%">شروع بازی ←</button></div>
-  <div class="hint">قوانین: ۴ نفر در دو تیم دونفره، رعایت خال در صورت داشتن آن، برنده شدن دست با بالاترین کارت خال شروع یا حکم، و امتیازگیری تا ۷ دستِ بازی. حاکم در آغاز حکم را انتخاب می‌کند.</div>
- </div>
-</section>
-<section id="game" class="hidden">
- <div class="topbar"><div class="scorebox"><div class="score">تیم تو <strong id="score0">۰</strong></div><div class="score">تیم رقیب <strong id="score1">۰</strong></div></div><div class="pill" id="roomInfo">بازی آفلاین</div><button class="btn secondary" id="leaveBtn" style="padding:8px 13px;font-size:11px">خروج</button></div>
- <div class="table">
-  <div class="seat north" id="seat2"><div class="avatar">۲</div><div class="name">یار هوشمند</div><div class="count"></div></div>
-  <div class="seat west" id="seat1"><div class="avatar">۱</div><div class="name">بازیکن چپ</div><div class="count"></div></div>
-  <div class="seat east" id="seat3"><div class="avatar">۳</div><div class="name">بازیکن راست</div><div class="count"></div></div>
-  <div class="seat south" id="seat0"><div class="avatar">تو</div><div class="name">شما</div><div class="count"></div></div>
-  <div class="table-center"><div class="round-label" id="roundLabel">دور اول</div><div class="trump" id="trumpIcon">♠</div><div class="turnmsg" id="turnMsg">در انتظار شروع...</div></div>
-  <div class="played" id="played"></div>
- </div>
- <div class="hand-area"><div class="hand-label" id="handLabel">کارت‌های تو</div><div class="hand" id="hand"></div><div class="actions" id="actions"></div><div class="notice" id="notice"></div></div>
-</section>
-<footer>حُکم‌خانه · یک بازی دوستانه برای دورهمی‌ها</footer>
-</main>
-<div id="modal" class="modal hidden"><div class="modalbox" id="modalContent"></div></div>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script>
-const $=id=>document.getElementById(id), suits=['♠','♥','♦','♣'], names=['پیک','دل','خشت','گشنیز'], ranks=['۲','۳','۴','۵','۶','۷','۸','۹','۱۰','سرباز','بی‌بی','شاه','آس'];
-let state=null,mode='solo',peer=null,conn=null,isHost=false,seatNo=0,connections=[],roomTimer=null,turnTimer=null,started=false;
-const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
-function toast(t){let x=document.createElement('div');x.className='toast';x.textContent=t;document.body.append(x);setTimeout(()=>x.remove(),2600)}
-function cardText(c){return ranks[c.r] + c.s}
-function deck(){let d=[];for(let s=0;s<4;s++)for(let r=0;r<13;r++)d.push({s,r});return d.sort(()=>Math.random()-.5)}
-function initGame(){let d=deck(),hands=[[],[],[],[]];for(let i=0;i<20;i++)hands[i%4].push(d.pop());hands.forEach(h=>h.sort((a,b)=>a.s-b.s||a.r-b.r));state={hands,turn:0,leader:0,trump:null,tricks:[],scores:[0,0],round:1,phase:'choose',hakem:0,players:['تو','هوش مصنوعی','هوش مصنوعی','هوش مصنوعی'],history:[],firstDeal:true};render();if(mode==='solo')toast('۵ کارت اول پخش شد؛ حکم را انتخاب کن.')}
-function startFullDeal(){let d=deck();state.hands=[[],[],[],[]];for(let i=0;i<52;i++)state.hands[i%4].push(d[i]);state.hands.forEach(h=>h.sort((a,b)=>a.s-b.s||a.r-b.r));state.phase='play';state.turn=state.hakem;state.leader=state.hakem;state.tricks=[];render();advanceAI()}
-function chooseTrump(s){if(state.phase!=='choose'||state.turn!==seatNo)return;state.trump=s;let d=deck(); // replace only remaining cards: retain first five each
-let kept=state.hands.map(h=>h.slice(0,5));let used=kept.flat().map(c=>c.s+'-'+c.r);let rest=deck().filter(c=>!used.includes(c.s+'-'+c.r));rest.sort(()=>Math.random()-.5);state.hands=kept;for(let i=0;i<32;i++)state.hands[i%4].push(rest[i]);state.hands.forEach(h=>h.sort((a,b)=>a.s-b.s||a.r-b.r));state.phase='play';state.turn=state.hakem;state.leader=state.hakem;state.tricks=[];render();advanceAI()}
-function legalCards(p){let h=state.hands[p];if(!state.tricks.length)return h;let s=state.tricks[0].card.s,follow=h.filter(c=>c.s===s);return follow.length?follow:h}
-function playCard(p,c){if(!state||state.phase!=='play'||p!==state.turn)return;if(p===0&&!legalCards(p).some(x=>x.s===c.s&&x.r===c.r))return;let idx=state.hands[p].findIndex(x=>x.s===c.s&&x.r===c.r);if(idx<0)return;state.hands[p].splice(idx,1);state.tricks.push({p,card:c});if(state.tricks.length===4){let winner=winnerOf(state.tricks);state.turn=winner;state.leader=winner;state.scores[winner%2===0?0:1]++;let won=state.scores[winner%2===0?0:1];render();setTimeout(()=>{if(won>=7){endRound(winner%2===0?0:1);return}state.tricks=[];render();advanceAI()},1100);return}state.turn=(p+1)%4;render();broadcast();advanceAI()}
-function winnerOf(t){let lead=t[0].card.s;let best=t[0];for(let x of t.slice(1)){let a=x.card,b=best.card;if((a.s===state.trump&&b.s!==state.trump)||(a.s===b.s&&a.r>b.r)||(a.s!==state.trump&&b.s!==state.trump&&a.s===lead&&b.s!==lead))best=x}return best.p}
-function endRound(team){state.phase='result';state.scores[team]+=1;render();showModal(`<h3>🏆 ${team===0?'تیم تو':'تیم رقیب'} این دور را برد!</h3><p>با ${fa(state.scores[team])} امتیاز در این دور، برنده شد.</p><button class="btn primary" onclick="nextRound()">دور بعدی</button>`)}
-function nextRound(){hideModal();state.round++;state.hakem=(state.hakem+1)%4;state.scores=[0,0];initGame();state.hakem=(state.hakem+3)%4;state.turn=state.hakem;render();if(state.hakem!==0){let s=bestSuit(state.hands[state.hakem]);chooseTrumpAI(s)}}
-function bestSuit(h){let counts=[0,0,0,0];h.forEach(c=>counts[c.s]+=c.r+2);return counts.indexOf(Math.max(...counts))}
-function chooseTrumpAI(s){state.trump=s;let kept=state.hands.map(h=>h.slice(0,5)),used=kept.flat().map(c=>c.s+'-'+c.r),rest=deck().filter(c=>!used.includes(c.s+'-'+c.r));state.hands=kept;for(let i=0;i<32;i++)state.hands[i%4].push(rest[i]);state.hands.forEach(h=>h.sort((a,b)=>a.s-b.s||a.r-b.r));state.phase='play';state.turn=state.hakem;state.leader=state.hakem;render();advanceAI()}
-function aiCard(p){let legal=legalCards(p);if(!state.tricks.length)return legal.sort((a,b)=>b.r-a.r)[0];let lead=state.tricks[0].card.s,winning=state.tricks.some(x=>x.p%2===p%2&&x.card.s===state.trump||x.card.s===lead&&x.card.r>0);let sorted=legal.slice().sort((a,b)=>a.r-b.r);if(winning)return sorted[0];let trump=legal.filter(c=>c.s===state.trump).sort((a,b)=>a.r-b.r);return trump[0]||sorted[0]}
-function advanceAI(){clearTimeout(turnTimer);if(!state||state.phase==='result')return;if(state.turn===0 || !isHost){render();return}turnTimer=setTimeout(()=>{if(state.phase==='choose'){chooseTrumpAI(bestSuit(state.hands[state.turn].slice(0,5)));return}playCard(state.turn,aiCard(state.turn))},850)}
-function render(){if(!state)return;$('score0').textContent=fa(state.scores[0]);$('score1').textContent=fa(state.scores[1]);$('roundLabel').textContent='دور '+fa(state.round)+' · دست '+fa(13-state.hands[0].length);$('trumpIcon').textContent=state.trump===null?'؟':suits[state.trump];$('trumpIcon').className='trump '+([1,2].includes(state.trump)?'red':'');$('turnMsg').textContent=state.phase==='choose'?'حاکم در حال انتخاب حکم':state.phase==='play'?(state.turn===0?'نوبت توست':'نوبت '+state.players[state.turn]):'پایان دور';for(let p=0;p<4;p++){$('seat'+p).classList.toggle('active',state.turn===p);$('seat'+p).querySelector('.count').textContent=fa(state.hands[p].length)+' کارت'}
-$('played').innerHTML='';state.tricks.forEach(x=>{let div=document.createElement('div');div.className='played-card pc'+x.p+(x.card.s===1||x.card.s===2?' redcard':'');div.innerHTML=`${ranks[x.card.r]}<small>${suits[x.card.s]}</small>`;$('played').append(div)});
-$('hand').innerHTML='';let hand=state.hands[seatNo]||[];let legal=state.phase==='play'&&state.turn===seatNo?legalCards(seatNo):[];hand.forEach(c=>{let b=document.createElement('button');b.className='card '+([1,2].includes(c.s)?'redcard ':'')+(legal.some(x=>x.s===c.s&&x.r===c.r)?'playable':'disabled');b.innerHTML=`<span class="rank">${ranks[c.r]}</span><span class="suit">${suits[c.s]}</span>`;b.onclick=()=>{if(mode==='online'&&!isHost){send({type:'play',card:c});return}playCard(seatNo,c)};$('hand').append(b)});
-$('actions').innerHTML='';if(state.phase==='choose'&&state.turn===seatNo){$('notice').textContent='خال حکم را انتخاب کن';suits.forEach((s,i)=>{let b=document.createElement('button');b.className='btn secondary';b.textContent=s+' '+names[i];b.onclick=()=>{if(mode==='online'&&!isHost)send({type:'trump',s:i});else chooseTrump(i)};$('actions').append(b)})}else $('notice').textContent=state.phase==='play'?(state.turn===seatNo?'کارت مجاز را انتخاب کن':'در حال بازی...'):'';
-broadcast()}
-function showModal(html){$('modalContent').innerHTML=html;$('modal').classList.remove('hidden')}function hideModal(){$('modal').classList.add('hidden')}
-function setMode(m){mode=m;$('soloMode').classList.toggle('active',m==='solo');$('onlineMode').classList.toggle('active',m==='online');$('onlineFields').classList.toggle('hidden',m!=='online');$('startSolo').textContent=m==='solo'?'شروع بازی ←':'بازی آفلاین با هوش مصنوعی ←'}
-$('soloMode').onclick=()=>setMode('solo');$('onlineMode').onclick=()=>setMode('online');
-$('startSolo').onclick=()=>{mode='solo';startGameUI();initGame()};
-function startGameUI(){$('lobby').classList.add('hidden');$('game').classList.remove('hidden');started=true}
-function createRoom(){if(!window.Peer){toast('کتابخانه آنلاین بارگذاری نشد؛ اتصال اینترنت را بررسی کن.');return}isHost=true;peer=new Peer();peer.on('open',id=>{seatNo=0;$('roomCode').value=id;$('roomInfo').textContent='کد اتاق: '+id;toast('اتاق ساخته شد؛ کد را برای دوستانت بفرست.');startGameUI();initGame();roomTimer=setTimeout(fillBots,120000)});peer.on('connection',c=>{if(connections.length>=3){c.close();return}connections.push(c);c.on('open',()=>{c.send({type:'welcome',seat:connections.length,state});toast('یک بازیکن وارد اتاق شد.');broadcast()});c.on('data',msg=>handleRemote(msg,c));});peer.on('error',e=>toast('خطای اتصال: '+e.type))}
-function joinRoom(){let id=$('roomCode').value.trim();if(!id){toast('کد اتاق را وارد کن.');return}if(!window.Peer){toast('اتصال آنلاین در دسترس نیست.');return}peer=new Peer();peer.on('open',()=>{conn=peer.connect(id);conn.on('open',()=>{conn.on('data',msg=>{if(msg.type==='welcome'){seatNo=msg.seat;state=msg.state;mode='online';startGameUI();$('roomInfo').textContent='آنلاین · صندلی '+fa(seatNo+1);render()}else if(msg.type==='state'){state=msg.state;render()}else if(msg.type==='start'){state=msg.state;render()}});toast('به اتاق وصل شدی.')} )});peer.on('error',()=>toast('اتصال برقرار نشد؛ کد اتاق را بررسی کن.'))}
-function send(m){if(conn&&conn.open)conn.send(m)}
-function handleRemote(msg,c){if(!isHost||!state)return;let p=connections.indexOf(c)+1;if(msg.type==='play'&&state.turn===p)playCard(p,msg.card);if(msg.type==='trump'&&state.phase==='choose'&&state.turn===p){state.trump=msg.s;chooseTrumpHost(msg.s)}}
-function chooseTrumpHost(s){let kept=state.hands.map(h=>h.slice(0,5)),used=kept.flat().map(c=>c.s+'-'+c.r),rest=deck().filter(c=>!used.includes(c.s+'-'+c.r));state.hands=kept;for(let i=0;i<32;i++)state.hands[i%4].push(rest[i]);state.hands.forEach(h=>h.sort((a,b)=>a.s-b.s||a.r-b.r));state.phase='play';state.turn=state.hakem;state.leader=state.hakem;state.tricks=[];render();advanceAI()}
-function broadcast(){if(!isHost||!state)return;let safe={...state,hands:state.hands.map((h,i)=>i===0?h: h.map(()=>({s:-1,r:-1}))) };connections.forEach(c=>{if(c.open)c.send({type:'state',state})})}
-function fillBots(){toast('زمان انتظار تمام شد؛ صندلی‌های خالی با هوش مصنوعی پر شدند.');$('roomInfo').textContent='آنلاین + هوش مصنوعی';broadcast()}
-$('createRoom').onclick=createRoom;$('joinRoom').onclick=joinRoom;
-$('leaveBtn').onclick=()=>{clearTimeout(roomTimer);if(peer)peer.destroy();conn=null;peer=null;state=null;started=false;$('game').classList.add('hidden');$('lobby').classList.remove('hidden');hideModal()};
-window.nextRound=nextRound;
-window.addEventListener('load',()=>setTimeout(()=>{$('loading').style.opacity='0';setTimeout(()=>$('loading').classList.add('hidden'),650)},1100));
+  <div id="tricks">دست‌ها — ما: <b id="tUs">۰</b> · آن‌ها: <b id="tThem">۰</b></div>
+  <div id="msg"></div>
+</div>
+<button id="restart" title="شروع دوباره">⟲</button>
+<div id="labels"></div>
+<div id="modal"></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ==== LOGIC START ====
+const SUIT_SYM = ['♠\uFE0E','♥\uFE0E','♦\uFE0E','♣\uFE0E'];
+const SUIT_NAME = ['پیک','دل','خشت','گشنیز'];
+const rankLabel = r => ({11:'J',12:'Q',13:'K',14:'A'})[r] || String(r);
+const cardId = (s,r) => s*13 + (r-2);
+function makeDeck(){ const d=[]; for(let s=0;s<4;s++) for(let r=2;r<=14;r++) d.push({id:cardId(s,r),suit:s,rank:r}); return d; }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function legalMoves(hand,led){
+  if(led==null) return hand.slice();
+  const f=hand.filter(c=>c.suit===led);
+  return f.length ? f : hand.slice();
+}
+function trickWinner(trick,trump){
+  let best=trick[0];
+  for(let i=1;i<trick.length;i++){
+    const t=trick[i];
+    if(t.card.suit===best.card.suit){ if(t.card.rank>best.card.rank) best=t; }
+    else if(t.card.suit===trump) best=t;
+  }
+  return best.seat;
+}
+function beatsCard(c,best,trump){
+  if(c.suit===best.suit) return c.rank>best.rank;
+  return c.suit===trump;
+}
+const power = (c,trump) => (c.suit===trump?100:0)+c.rank;
+function isBoss(c,hand,played){
+  for(let r=c.rank+1;r<=14;r++){
+    const id=cardId(c.suit,r);
+    if(!played.has(id) && !hand.some(h=>h.id===id)) return false;
+  }
+  return true;
+}
+function aiPickTrump(hand){
+  const sc=[0,0,0,0];
+  for(const c of hand){
+    sc[c.suit]+=3;
+    sc[c.suit]+= c.rank===14?5 : c.rank===13?3.5 : c.rank===12?2 : c.rank===11?1.2 : c.rank/28;
+  }
+  let b=0; for(let s=1;s<4;s++) if(sc[s]>sc[b]) b=s;
+  return b;
+}
+function suitCounts(hand){ const n=[0,0,0,0]; hand.forEach(c=>n[c.suit]++); return n; }
+function lowestDiscard(hand,legal,trump,led){
+  if(led!=null && legal.every(c=>c.suit===led)) return legal.slice().sort((a,b)=>a.rank-b.rank)[0];
+  const nonT=legal.filter(c=>c.suit!==trump);
+  const pool=(nonT.length?nonT:legal).slice();
+  const cnt=suitCounts(hand);
+  pool.sort((a,b)=>a.rank-b.rank || cnt[a.suit]-cnt[b.suit]);
+  return pool[0];
+}
+function aiLead(hand,legal,trump,played){
+  const nonT=legal.filter(c=>c.suit!==trump);
+  const bossNT=nonT.filter(c=>isBoss(c,hand,played)).sort((a,b)=>b.rank-a.rank);
+  if(bossNT.length) return bossNT[0];
+  const trumps=legal.filter(c=>c.suit===trump).sort((a,b)=>b.rank-a.rank);
+  const bossT=trumps.filter(c=>isBoss(c,hand,played));
+  if(bossT.length) return bossT[0];
+  if(trumps.length>=5) return trumps[0];
+  if(nonT.length){
+    const cnt=suitCounts(hand);
+    nonT.sort((a,b)=>cnt[a.suit]-cnt[b.suit] || a.rank-b.rank);
+    return nonT[0];
+  }
+  return trumps[trumps.length-1];
+}
+function aiFollow(hand,legal,led,ctx,seat){
+  const {trick,trump,played}=ctx;
+  let cur=trick[0];
+  for(let i=1;i<trick.length;i++){ if(beatsCard(trick[i].card,cur.card,trump)) cur=trick[i]; }
+  const partnerWinning = (cur.seat%2)===(seat%2);
+  if(partnerWinning) return lowestDiscard(hand,legal,trump,led);
+  const wins=legal.filter(c=>beatsCard(c,cur.card,trump));
+  if(wins.length){
+    const last = trick.length===3;
+    if(!last){
+      const boss=wins.filter(c=>isBoss(c,hand,played)).sort((a,b)=>power(a,trump)-power(b,trump));
+      if(boss.length) return boss[0];
+    }
+    return wins.slice().sort((a,b)=>power(a,trump)-power(b,trump))[0];
+  }
+  return lowestDiscard(hand,legal,trump,led);
+}
+function aiChoose(ctx,seat){
+  const hand=ctx.hands[seat];
+  const led=ctx.trick.length?ctx.trick[0].card.suit:null;
+  const legal=legalMoves(hand,led);
+  if(legal.length===1) return legal[0];
+  if(led==null) return aiLead(hand,legal,ctx.trump,ctx.played);
+  return aiFollow(hand,legal,led,ctx,seat);
+}
+function handOutcome(hakem,tricks){
+  const winner = tricks[0]>=7 ? 0 : 1;
+  const loser = 1-winner;
+  const kot = tricks[loser]===0;
+  const hakemTeam = hakem%2;
+  const hakemWon = winner===hakemTeam;
+  let points=1;
+  if(kot) points = hakemWon ? 2 : 3;
+  return {winner,kot,points,hakemWon,newHakem: hakemWon ? hakem : (hakem+1)%4};
+}
+// ==== LOGIC END ====
+
+const $ = id => document.getElementById(id);
+const faDigits = s => String(s).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const V3 = THREE.Vector3, Q4 = THREE.Quaternion;
+
+// ---------- constants ----------
+const CW=0.63, CH=0.88;
+const TABLE_Y=1.0, TABLE_R=2.5, SEAT_R=3.5;
+const SEAT_POS=[new V3(0,0,SEAT_R),new V3(SEAT_R,0,0),new V3(0,0,-SEAT_R),new V3(-SEAT_R,0,0)];
+const DIR=[new V3(0,0,1),new V3(1,0,0),new V3(0,0,-1),new V3(-1,0,0)];
+const BODY_YAW=[Math.PI,-Math.PI/2,0,Math.PI/2];
+const PLAY_YAW=[0,Math.PI/2,Math.PI,-Math.PI/2];
+const NAMES=['شما','آرش','ساسان','نیما'];
+const who = s => s===0?'شما':NAMES[s];
+const AX_X=new V3(1,0,0), AX_Y=new V3(0,1,0), AX_Z=new V3(0,0,1);
+const Q_FACEUP=new Q4().setFromAxisAngle(AX_X,-Math.PI/2);
+const Q_FACEDOWN=new Q4().setFromAxisAngle(AX_X,Math.PI/2);
+const DECK=new V3(1.5,TABLE_Y+0.255,1.2);
+let TCS=1.2; // table card scale
+
+// ---------- renderer / scene ----------
+let renderer;
+try{
+  renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
+}catch(e){
+  document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:30px;text-align:center">مرورگر شما از WebGL پشتیبانی نمی‌کند.</div>');
+  throw e;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0e0b09);
+scene.fog=new THREE.Fog(0x0e0b09,28,70);
+const camera=new THREE.PerspectiveCamera(45,1,1,90);
+scene.add(camera);
+
+scene.add(new THREE.HemisphereLight(0xfff2dd,0x2a1d12,1.7));
+const sun=new THREE.DirectionalLight(0xfff0d8,2.2);
+sun.position.set(3,10,5);
+sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:30});
+scene.add(sun);
+const lamp=new THREE.PointLight(0xffd9a0,30,14,2);
+lamp.position.set(0,5,0);
+scene.add(lamp);
+
+// floor + rug
+const floor=new THREE.Mesh(new THREE.CircleGeometry(16,48),new THREE.MeshStandardMaterial({color:0x2b1d14,roughness:.9}));
+floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+const rug=new THREE.Mesh(new THREE.CircleGeometry(5.6,48),new THREE.MeshStandardMaterial({color:0x5a1d22,roughness:.95}));
+rug.rotation.x=-Math.PI/2; rug.position.y=0.01; rug.receiveShadow=true; scene.add(rug);
+const rug2=new THREE.Mesh(new THREE.RingGeometry(4.9,5.1,48),new THREE.MeshStandardMaterial({color:0xc9a24a,roughness:.8}));
+rug2.rotation.x=-Math.PI/2; rug2.position.y=0.012; scene.add(rug2);
+
+// table
+function feltTexture(){
+  const cv=document.createElement('canvas'); cv.width=cv.height=128; const g=cv.getContext('2d');
+  g.fillStyle='#1d7a44'; g.fillRect(0,0,128,128);
+  for(let i=0;i<2500;i++){ const v=Math.random()*30-15; g.fillStyle=`rgba(${v>0?255:0},${v>0?255:0},${v>0?255:0},${Math.abs(v)/200})`; g.fillRect(Math.random()*128,Math.random()*128,1.5,1.5); }
+  const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(5,5); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+const woodMat=new THREE.MeshStandardMaterial({color:0x4a2c17,roughness:.6});
+const feltMat=new THREE.MeshStandardMaterial({map:feltTexture(),roughness:.95});
+const tableTop=new THREE.Mesh(new THREE.CylinderGeometry(TABLE_R,TABLE_R,0.14,64),[woodMat,feltMat,woodMat]);
+tableTop.position.y=TABLE_Y-0.07; tableTop.receiveShadow=true; tableTop.castShadow=true; scene.add(tableTop);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(TABLE_R,0.1,14,72),woodMat);
+rim.rotation.x=Math.PI/2; rim.position.y=TABLE_Y; rim.castShadow=true; scene.add(rim);
+const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.55,TABLE_Y-0.1,24),woodMat);
+pedestal.position.y=(TABLE_Y-0.1)/2; pedestal.castShadow=true; scene.add(pedestal);
+const base=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.2,0.12,32),woodMat);
+base.position.y=0.06; scene.add(base);
+
+// ---------- cards ----------
+function roundedShape(w,h,r){
+  const s=new THREE.Shape(),x=-w/2,y=-h/2;
+  s.moveTo(x+r,y); s.lineTo(x+w-r,y); s.quadraticCurveTo(x+w,y,x+w,y+r);
+  s.lineTo(x+w,y+h-r); s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  s.lineTo(x+r,y+h); s.quadraticCurveTo(x,y+h,x,y+h-r);
+  s.lineTo(x,y+r); s.quadraticCurveTo(x,y,x+r,y);
+  return s;
+}
+const cardShape=roundedShape(CW,CH,0.05);
+const cardGeo=new THREE.ShapeGeometry(cardShape,6);
+{
+  const pos=cardGeo.attributes.position, uv=cardGeo.attributes.uv;
+  for(let i=0;i<pos.count;i++) uv.setXY(i,(pos.getX(i)+CW/2)/CW,(pos.getY(i)+CH/2)/CH);
+}
+const coreGeo=new THREE.ExtrudeGeometry(cardShape,{depth:0.01,bevelEnabled:false,curveSegments:6});
+coreGeo.translate(0,0,-0.005);
+const coreMat=new THREE.MeshStandardMaterial({color:0xefece2,roughness:.8});
+
+function drawSuit(g,suit,cx,cy,size){
+  const s=size/2;
+  g.beginPath();
+  const heart=(flip)=>{
+    const f=flip?-1:1;
+    g.moveTo(cx,cy+f*s*0.9);
+    g.bezierCurveTo(cx-s*1.3,cy+f*s*0.1,cx-s*0.9,cy-f*s*0.9,cx,cy-f*s*0.35);
+    g.bezierCurveTo(cx+s*0.9,cy-f*s*0.9,cx+s*1.3,cy+f*s*0.1,cx,cy+f*s*0.9);
+  };
+  if(suit===1){ heart(false); g.fill(); }
+  else if(suit===2){ g.moveTo(cx,cy-s); g.lineTo(cx+s*0.7,cy); g.lineTo(cx,cy+s); g.lineTo(cx-s*0.7,cy); g.closePath(); g.fill(); }
+  else if(suit===0){
+    heart(true); g.fill();
+    g.beginPath(); g.moveTo(cx,cy+s*0.1); g.lineTo(cx-s*0.38,cy+s*1.0); g.lineTo(cx+s*0.38,cy+s*1.0); g.closePath(); g.fill();
+  } else {
+    for(const [dx,dy] of [[0,-0.45],[-0.5,0.15],[0.5,0.15]]){ g.beginPath(); g.arc(cx+dx*s,cy+dy*s,s*0.4,0,Math.PI*2); g.fill(); }
+    g.beginPath(); g.moveTo(cx,cy-s*0.1); g.lineTo(cx-s*0.3,cy+s*0.95); g.lineTo(cx+s*0.3,cy+s*0.95); g.closePath(); g.fill();
+  }
+}
+const MAXANISO=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+function makeFaceTexture(suit,rank){
+  const cv=document.createElement('canvas'); cv.width=256; cv.height=358; const g=cv.getContext('2d');
+  g.fillStyle='#fbfaf5'; g.fillRect(0,0,256,358);
+  g.strokeStyle='#cfcabd'; g.lineWidth=5; g.strokeRect(2.5,2.5,251,353);
+  const col=(suit===1||suit===2)?'#c62828':'#16181d';
+  g.fillStyle=col; g.textAlign='center'; g.textBaseline='middle';
+  const lab=rankLabel(rank);
+  const corner=()=>{
+    g.font=(lab==='10'?'bold 58px':'bold 70px')+' Arial, sans-serif';
+    g.fillText(lab,38,48);
+    drawSuit(g,suit,38,108,40);
+  };
+  corner();
+  g.save(); g.translate(256,358); g.rotate(Math.PI); corner(); g.restore();
+  if(rank>=11){
+    g.font='bold 120px Georgia, serif'; g.globalAlpha=.18; g.fillText(lab,128,160); g.globalAlpha=1;
+    drawSuit(g,suit,128,215,96);
+  } else if(rank===14){
+    drawSuit(g,suit,128,179,130);
+  } else {
+    const L=82,M=128,R=174;
+    const layouts={
+      2:[[M,95],[M,263]],3:[[M,95],[M,179],[M,263]],
+      4:[[L,95],[R,95],[L,263],[R,263]],5:[[L,95],[R,95],[M,179],[L,263],[R,263]],
+      6:[[L,95],[R,95],[L,179],[R,179],[L,263],[R,263]],
+      7:[[L,95],[R,95],[M,137],[L,179],[R,179],[L,263],[R,263]],
+      8:[[L,95],[R,95],[M,137],[L,179],[R,179],[M,221],[L,263],[R,263]],
+      9:[[L,88],[R,88],[L,144],[R,144],[M,179],[L,214],[R,214],[L,270],[R,270]],
+      10:[[L,85],[R,85],[M,120],[L,150],[R,150],[L,208],[R,208],[M,238],[L,273],[R,273]]
+    };
+    for(const [x,y] of layouts[rank]) drawSuit(g,suit,x,y,44);
+  }
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXANISO; return t;
+}
+function makeBackTexture(){
+  const cv=document.createElement('canvas'); cv.width=256; cv.height=358; const g=cv.getContext('2d');
+  g.fillStyle='#fbfaf5'; g.fillRect(0,0,256,358);
+  g.fillStyle='#1c3f7a'; g.fillRect(14,14,228,330);
+  g.strokeStyle='rgba(255,255,255,.28)'; g.lineWidth=2;
+  for(let i=-360;i<360;i+=26){ g.beginPath(); g.moveTo(14+i,14); g.lineTo(14+i+330,344); g.stroke(); g.beginPath(); g.moveTo(242+i,14); g.lineTo(242+i-330,344); g.stroke(); }
+  g.fillStyle='#fbfaf5'; g.beginPath(); g.moveTo(128,120); g.lineTo(172,179); g.lineTo(128,238); g.lineTo(84,179); g.closePath(); g.fill();
+  g.fillStyle='#c9a24a'; g.beginPath(); g.moveTo(128,140); g.lineTo(156,179); g.lineTo(128,218); g.lineTo(100,179); g.closePath(); g.fill();
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXANISO; return t;
+}
+const backMat=new THREE.MeshStandardMaterial({map:makeBackTexture(),roughness:.6});
+
+const ALL=makeDeck();
+const cardGroup=new THREE.Group(); scene.add(cardGroup);
+for(const c of ALL){
+  const tex=makeFaceTexture(c.suit,c.rank);
+  c.faceMat=new THREE.MeshStandardMaterial({map:tex,roughness:.55,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.28});
+  const g=new THREE.Group();
+  const core=new THREE.Mesh(coreGeo,coreMat); core.castShadow=true;
+  const front=new THREE.Mesh(cardGeo,c.faceMat); front.position.z=0.0055;
+  const back=new THREE.Mesh(cardGeo,backMat); back.position.z=-0.0055; back.rotation.y=Math.PI;
+  g.add(core,front,back);
+  g.userData.card=c; c.mesh=g; c.core=core; c.yawNoise=0;
+  cardGroup.add(g);
+}
+// deck block
+const deckBox=new THREE.Mesh(new THREE.BoxGeometry(CW+0.02,0.25,CH+0.02),coreMat);
+deckBox.position.set(DECK.x,TABLE_Y+0.125,DECK.z); deckBox.castShadow=true; scene.add(deckBox);
+
+// ---------- busts ----------
+function limb(from,to,r,mat){
+  const d=new V3().subVectors(to,from), len=d.length();
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,10),mat);
+  m.position.copy(from).addScaledVector(d,0.5);
+  m.quaternion.setFromUnitVectors(AX_Y,d.normalize());
+  m.castShadow=true; return m;
+}
+function makeBust(o){
+  const g=new THREE.Group();
+  const M=(c,r=.75)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  const skin=M(o.skin,.65), shirt=M(o.shirt,.8), hair=M(o.hair,.9), wood=M(0x3a2616,.8), dark=M(0x111111,.5);
+  const add=(geo,mat,x,y,z,sx=1,sy=1,sz=1,parent=g)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.scale.set(sx,sy,sz); m.castShadow=true; parent.add(m); return m; };
+  // chair
+  add(new THREE.BoxGeometry(1.2,0.14,1.1),wood,0,0.72,-0.05);
+  add(new THREE.BoxGeometry(1.2,1.0,0.12),wood,0,1.3,-0.68);
+  add(new THREE.CylinderGeometry(0.09,0.09,0.72,10),wood,0,0.36,-0.05);
+  add(new THREE.CylinderGeometry(0.5,0.55,0.07,20),wood,0,0.035,-0.05);
+  // body
+  const torso=add(new THREE.CylinderGeometry(0.42,0.55,1.0,24),shirt,0,1.35,0,1,1,0.62);
+  add(new THREE.SphereGeometry(0.5,24,16),shirt,0,1.82,0,1.25,0.5,0.7);
+  add(new THREE.CylinderGeometry(0.13,0.15,0.22,12),skin,0,2.02,0);
+  // head
+  const head=new THREE.Group(); head.position.set(0,2.1,0); g.add(head);
+  add(new THREE.SphereGeometry(0.3,28,20),skin,0,0.2,0.03,0.92,1.08,1,head);
+  add(new THREE.SphereGeometry(0.315,28,14,0,Math.PI*2,0,Math.PI*0.52),hair,0,0.24,-0.02,0.96,1.06,1.03,head);
+  for(const sx of [-1,1]) add(new THREE.SphereGeometry(0.036,10,8),dark,sx*0.105,0.24,0.275,1,1,0.6,head);
+  add(new THREE.SphereGeometry(0.05,10,8),skin,0,0.16,0.3,1,1,1,head);
+  if(o.mustache) add(new THREE.BoxGeometry(0.2,0.035,0.05),hair,0,0.09,0.285,1,1,1,head);
+  // arms + hands
+  for(const sx of [-1,1]){
+    const sh=new V3(sx*0.6,1.75,0.0), hand=new V3(sx*0.3,1.5,0.85);
+    g.add(limb(sh,hand,0.1,shirt));
+    add(new THREE.SphereGeometry(0.11,12,10),skin,hand.x,hand.y,hand.z);
+  }
+  // crown
+  const crown=new THREE.Group(); crown.position.set(0,3.0,0); crown.visible=false;
+  const gold=new THREE.MeshStandardMaterial({color:0xffc83d,roughness:.3,metalness:.7,side:THREE.DoubleSide});
+  crown.add(new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.15,0.14,5,1,true),gold));
+  for(let i=0;i<5;i++){ const a=i/5*Math.PI*2; const sp=new THREE.Mesh(new THREE.ConeGeometry(0.05,0.12,6),gold); sp.position.set(Math.cos(a)*0.2,0.12,Math.sin(a)*0.2); crown.add(sp); }
+  g.add(crown);
+  g.userData={head,torso,crown,seed:Math.random()*10};
+  return g;
+}
+const BUST_OPTS=[null,
+  {skin:0xd9a77c,hair:0x1a1a1a,shirt:0xb23a3a,mustache:true},
+  {skin:0xc68a5e,hair:0x3b2a1e,shirt:0x2f6fbd,mustache:true},
+  {skin:0xe3b58f,hair:0x6b4a2b,shirt:0xb23a3a,mustache:false}];
+const busts=[null,null,null,null];
+const seatQuat=BODY_YAW.map(a=>new Q4().setFromAxisAngle(AX_Y,a));
+for(let s=1;s<4;s++){
+  const b=makeBust(BUST_OPTS[s]);
+  b.position.copy(SEAT_POS[s]); b.rotation.y=BODY_YAW[s];
+  scene.add(b); busts[s]=b;
+}
+
+// ---------- camera fitting ----------
+const camTarget=new V3(0,TABLE_Y,0.2);
+function fitCamera(){
+  const w=window.innerWidth,h=window.innerHeight;
+  renderer.setSize(w,h,false);
+  camera.aspect=w/h;
+  camera.updateProjectionMatrix();
+  const el=THREE.MathUtils.degToRad(58);
+  const tanV=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  const d=Math.max(4.5/(tanV*camera.aspect),4.4/tanV);
+  camera.position.set(0,camTarget.y+d*Math.sin(el),camTarget.z+d*Math.cos(el));
+  camera.lookAt(camTarget);
+  camera.updateMatrixWorld(true);
+  TCS=camera.aspect<0.85?1.35:1.1;
+}
+
+// ---------- tweens ----------
+const tweens=[];
+function animateCard(card,p,q,s,dur=0.4,delay=0,arc=0){
+  const m=card.mesh;
+  for(let i=tweens.length-1;i>=0;i--) if(tweens[i].m===m){ const old=tweens.splice(i,1)[0]; old.res(); }
+  return new Promise(res=>tweens.push({m,p1:p.clone(),q1:q.clone(),s1:s,dur,delay,arc,t:0,started:false,res}));
+}
+function setCard(card,p,q,s){
+  const m=card.mesh;
+  for(let i=tweens.length-1;i>=0;i--) if(tweens[i].m===m){ const old=tweens.splice(i,1)[0]; old.res(); }
+  m.position.copy(p); m.quaternion.copy(q); m.scale.setScalar(s);
+}
+function updateTweens(dt){
+  for(let i=tweens.length-1;i>=0;i--){
+    const tw=tweens[i];
+    if(tw.delay>0){ tw.delay-=dt; continue; }
+    if(!tw.started){ tw.started=true; tw.p0=tw.m.position.clone(); tw.q0=tw.m.quaternion.clone(); tw.s0=tw.m.scale.x; }
+    tw.t+=dt;
+    const u=Math.min(1,tw.t/tw.dur);
+    const e=u<0.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+    tw.m.position.lerpVectors(tw.p0,tw.p1,e);
+    tw.m.position.y+=tw.arc*Math.sin(Math.PI*u);
+    tw.m.quaternion.slerpQuaternions(tw.q0,tw.q1,e);
+    tw.m.scale.setScalar(tw.s0+(tw.s1-tw.s0)*e);
+    if(u>=1){ tweens.splice(i,1); tw.res(); }
+  }
+}
+
+// ---------- game state ----------
+const S={scores:[0,0],hakem:0,trump:-1,hands:[[],[],[],[]],tricks:[0,0],trick:[],played:new Set(),turn:-1,
+  humanResolve:null,legal:[],selected:null,deck:[]};
+
+function say(t){ $('msg').textContent=t; }
+function updateHUD(){
+  $('sUs').textContent=faDigits(S.scores[0]); $('sThem').textContent=faDigits(S.scores[1]);
+  $('tUs').textContent=faDigits(S.tricks[0]); $('tThem').textContent=faDigits(S.tricks[1]);
+  const tb=$('trumpBadge');
+  if(S.trump<0){ tb.textContent='حکم: —'; tb.style.color=''; }
+  else { tb.textContent='حکم: '+SUIT_SYM[S.trump]+' '+SUIT_NAME[S.trump]; tb.style.color=(S.trump===1||S.trump===2)?'#ff8a80':'#ffffff'; }
+  $('hakemTxt').textContent='حاکم: '+(S.hakem===0?'شما':NAMES[S.hakem]);
+  for(let s=1;s<4;s++) busts[s].userData.crown.visible=(S.hakem===s);
+  updateLabelText();
+}
+
+// ---------- layout ----------
+function seatWorld(seat,lp,lq){
+  return {p:lp.clone().applyQuaternion(seatQuat[seat]).add(SEAT_POS[seat]), q:seatQuat[seat].clone().multiply(lq)};
+}
+function humanTargets(hand){
+  const n=hand.length, dist=5;
+  const visH=2*dist*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)), visW=visH*camera.aspect;
+  const s=Math.min(visW*0.25/CW,visH*0.26/CH);
+  const cardW=CW*s;
+  const maxSpan=Math.max(0.01,visW*0.95-cardW);
+  const spacing=Math.min(cardW*0.6,maxSpan/Math.max(1,n-1));
+  const R=3.2, y0=-visH/2+CH*s*0.5+visH*0.045;
+  camera.updateMatrixWorld(true);
+  const cq=camera.getWorldQuaternion(new Q4());
+  return hand.map((c,i)=>{
+    const t=i-(n-1)/2, phi=t*spacing/R;
+    let ly=y0+R*(Math.cos(phi)-1), lz=-dist+i*0.012;
+    if(S.selected===c){ ly+=CH*s*0.35; lz+=0.2; }
+    const p=new V3(spacing*t,ly,lz); camera.localToWorld(p);
+    const lq=new Q4().setFromEuler(new THREE.Euler(-0.1,0,-phi));
+    return {c,p,q:cq.clone().multiply(lq),s};
+  });
+}
+function oppTargets(seat,hand){
+  const n=hand.length, R=1.15, dphi=Math.min(0.12,0.75/Math.max(1,(n-1)/2));
+  return hand.map((c,i)=>{
+    const t=i-(n-1)/2, phi=t*dphi;
+    const lp=new V3(R*Math.sin(phi),TABLE_Y+0.78+R*(Math.cos(phi)-1),0.8+i*0.004);
+    const lq=new Q4().setFromAxisAngle(AX_Z,-phi).multiply(new Q4().setFromAxisAngle(AX_Y,Math.PI));
+    const w=seatWorld(seat,lp,lq);
+    return {c,p:w.p,q:w.q,s:0.8};
+  });
+}
+function layoutAll(animate=true){
+  for(let seat=0;seat<4;seat++){
+    const tg=seat===0?humanTargets(S.hands[0]):oppTargets(seat,S.hands[seat]);
+    for(const {c,p,q,s} of tg){
+      c.mesh.visible=true;
+      c.core.castShadow=seat!==0;
+      if(animate){ animateCard(c,p,q,s,0.45,c.dealDelay||0,(c.dealDelay!=null)?1.0:0.0); }
+      else setCard(c,p,q,s);
+      c.dealDelay=undefined;
+    }
+  }
+}
+function tableTransform(seat,layer,extra=0,card){
+  const d=DIR[seat], perp=new V3(-d.z,0,d.x);
+  const off=(CW*TCS/2+CH*TCS/2+0.04);
+  const p=d.clone().multiplyScalar(off).addScaledVector(perp,extra);
+  p.y=TABLE_Y+0.012+layer*0.015;
+  const yaw=PLAY_YAW[seat]+(card?card.yawNoise:0);
+  const q=new Q4().setFromAxisAngle(AX_Y,yaw).multiply(Q_FACEUP);
+  return {p,q};
+}
+function layoutTrick(animate=true){
+  S.trick.forEach(({seat,card},i)=>{
+    const {p,q}=tableTransform(seat,i,0,card);
+    if(animate) animateCard(card,p,q,TCS,0.3); else setCard(card,p,q,TCS);
+  });
+}
+function resetDeck(){
+  ALL.forEach((c,i)=>{
+    c.mesh.visible=true; c.core.castShadow=true;
+    setCard(c,new V3(DECK.x,DECK.y+i*0.0008,DECK.z),Q_FACEDOWN,1);
+    c.faceMat.color.setScalar(1); c.faceMat.emissiveIntensity=.28;
+  });
+}
+async function returnAllToDeck(){
+  const ps=[];
+  ALL.forEach((c,i)=>{
+    if(!c.mesh.visible) return;
+    ps.push(animateCard(c,new V3(DECK.x,DECK.y+i*0.0008,DECK.z),Q_FACEDOWN,1,0.5,(i%13)*0.02,0.5));
+  });
+  await Promise.all(ps);
+}
+function sortHuman(){
+  const order=[0,1,3,2];
+  if(S.trump>=0){ order.splice(order.indexOf(S.trump),1); order.unshift(S.trump); }
+  S.hands[0].sort((a,b)=>order.indexOf(a.suit)-order.indexOf(b.suit)||b.rank-a.rank);
+}
+function applyDim(){
+  for(const c of S.hands[0]){
+    const ok=!S.humanResolve||S.legal.includes(c);
+    c.faceMat.color.setScalar(ok?1:0.55);
+    c.faceMat.emissiveIntensity=ok?.28:.08;
+  }
+}
+
+// ---------- modal ----------
+function modal(html,buttons,top=false){
+  return new Promise(res=>{
+    const o=$('modal');
+    o.className='show'+(top?' top':'');
+    o.innerHTML=`<div class="panel">${html}<div class="btns"></div></div>`;
+    const b=o.querySelector('.btns');
+    buttons.forEach(bt=>{
+      const el=document.createElement('button');
+      el.innerHTML=bt.label; if(bt.cls) el.className=bt.cls;
+      el.onclick=()=>{ o.className=''; o.innerHTML=''; res(bt.value); };
+      b.appendChild(el);
+    });
+  });
+}
+
+// ---------- labels ----------
+const labels=[null];
+for(let s=1;s<4;s++){
+  const el=document.createElement('div');
+  el.className='seatlabel '+(s%2===0?'us':'them');
+  $('labels').appendChild(el); labels.push(el);
+}
+function updateLabelText(){
+  for(let s=1;s<4;s++) labels[s].textContent=(S.hakem===s?'👑 ':'')+NAMES[s]+' ('+faDigits(S.hands[s].length)+')';
+}
+const _v=new V3();
+function updateLabels(){
+  for(let s=1;s<4;s++){
+    _v.copy(SEAT_POS[s]); _v.y=3.25; _v.project(camera);
+    const x=(_v.x*0.5+0.5)*window.innerWidth, y=(-_v.y*0.5+0.5)*window.innerHeight;
+    labels[s].style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;
+    labels[s].classList.toggle('active',S.turn===s);
+  }
+}
+
+// ---------- human input ----------
+const raycaster=new THREE.Raycaster(), ndc=new THREE.Vector2();
+$('c').addEventListener('pointerdown',e=>{
+  if(!S.humanResolve) return;
+  const r=$('c').getBoundingClientRect();
+  ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+  raycaster.setFromCamera(ndc,camera);
+  const hits=raycaster.intersectObjects(S.hands[0].map(c=>c.mesh),true);
+  if(!hits.length) return;
+  let o=hits[0].object; while(o&&!o.userData.card) o=o.parent;
+  if(!o) return;
+  const card=o.userData.card;
+  if(!S.legal.includes(card)){
+    const led=S.trick[0].card.suit;
+    say('باید خال «'+SUIT_NAME[led]+'» بازی کنید');
+    return;
+  }
+  if(S.selected===card){
+    const res=S.humanResolve; S.humanResolve=null; S.selected=null; applyDim(); res(card);
+  } else {
+    S.selected=card; layoutAll(true);
+  }
+});
+function humanPick(){
+  return new Promise(res=>{
+    S.humanResolve=res;
+    S.legal=legalMoves(S.hands[0],S.trick.length?S.trick[0].card.suit:null);
+    S.selected=null; applyDim(); layoutAll(true);
+    say('نوبت شماست — یک کارت را لمس کنید، دوباره لمس کنید تا بازی شود');
+  });
+}
+
+// ---------- game flow ----------
+async function playToTable(seat,card){
+  const h=S.hands[seat]; h.splice(h.indexOf(card),1);
+  card.yawNoise=(Math.random()-0.5)*0.3;
+  S.played.add(card.id);
+  S.trick.push({seat,card});
+  const {p,q}=tableTransform(seat,S.trick.length-1,0,card);
+  card.core.castShadow=true;
+  const pr=animateCard(card,p,q,TCS,0.45,0,0.8);
+  layoutAll(true);
+  updateLabelText();
+  await pr;
+}
+async function collectTrick(w){
+  const d=DIR[w];
+  const ps=S.trick.map(({card},i)=>animateCard(card,new V3(d.x*4.8,TABLE_Y+0.3,d.z*4.8),card.mesh.quaternion.clone(),0.5,0.5,i*0.05,0.4).then(()=>{ card.mesh.visible=false; }));
+  await Promise.all(ps);
+}
+async function pickFirstHakem(){
+  say('تعیین حاکم: پخش کارت تا اولین آس…');
+  resetDeck(); await sleep(500);
+  const deck=shuffle(ALL.slice()); const cnt=[0,0,0,0]; let seat=0;
+  const dealt=[];
+  while(deck.length){
+    const c=deck.shift(); const j=cnt[seat]++;
+    c.yawNoise=(Math.random()-0.5)*0.2;
+    const {p,q}=tableTransform(seat,j,(j-1.5)*0.14,c);
+    p.y=TABLE_Y+0.012+j*0.012;
+    dealt.push(c);
+    await animateCard(c,p,q,TCS,0.28,0,0.7);
+    if(c.rank===14) break;
+    seat=(seat+1)%4;
+  }
+  S.hakem=seat; updateHUD();
+  say(seat===0?'شما آس گرفتید و حاکم شدید!':NAMES[seat]+' آس گرفت و حاکم شد');
+  await sleep(1800);
+  await returnAllToDeck();
+  resetDeck();
+}
+async function chooseTrumpHuman(){
+  const cnt=suitCounts(S.hands[0]);
+  const btns=[0,1,2,3].map(s=>({label:SUIT_SYM[s]+' '+SUIT_NAME[s]+' ('+faDigits(cnt[s])+')',value:s,cls:(s===1||s===2)?'red':''}));
+  say('شما حاکم هستید');
+  return modal('<h2>حکم را انتخاب کنید</h2><div class="small">۵ کارت اول شما در پایین صفحه است</div>',btns,true);
+}
+async function playHand(){
+  S.hands=[[],[],[],[]]; S.tricks=[0,0]; S.trick=[]; S.played=new Set(); S.trump=-1; S.selected=null; S.turn=-1;
+  updateHUD();
+  resetDeck(); await sleep(400);
+  S.deck=shuffle(ALL.slice());
+  const h=S.hakem;
+  const first=S.deck.splice(0,5);
+  first.forEach((c,i)=>{ c.dealDelay=i*0.12; });
+  S.hands[h].push(...first);
+  if(h===0) sortHuman();
+  say(h===0?'۵ کارت اول به شما داده شد':'۵ کارت اول به '+NAMES[h]+' داده شد');
+  layoutAll(true); updateLabelText();
+  await sleep(1300);
+  let trump;
+  if(h===0) trump=await chooseTrumpHuman();
+  else { say(NAMES[h]+' در حال انتخاب حکم است…'); await sleep(1600); trump=aiPickTrump(S.hands[h]); }
+  S.trump=trump; updateHUD();
+  say('حکم: '+SUIT_NAME[trump]); await sleep(800);
+  // deal the rest
+  const need=[13,13,13,13]; need[h]=8;
+  let seat=h, k=0;
+  while(need.some(n=>n>0)){
+    if(need[seat]>0){ const c=S.deck.shift(); c.dealDelay=k*0.035; k++; S.hands[seat].push(c); need[seat]--; }
+    seat=(seat+1)%4;
+  }
+  sortHuman();
+  say('پخش کارت‌ها…');
+  layoutAll(true); updateLabelText();
+  await sleep(2400);
+  // tricks
+  let leader=h;
+  while(S.tricks[0]<7&&S.tricks[1]<7){
+    S.trick=[];
+    for(let i=0;i<4;i++){
+      const seat2=(leader+i)%4; S.turn=seat2;
+      let card;
+      if(seat2===0) card=await humanPick();
+      else {
+        say('نوبت '+NAMES[seat2]);
+        await sleep(650+Math.random()*600);
+        card=aiChoose({hands:S.hands,trick:S.trick,trump:S.trump,played:S.played},seat2);
+      }
+      await playToTable(seat2,card);
+    }
+    S.turn=-1;
+    await sleep(800);
+    const w=trickWinner(S.trick,S.trump);
+    S.tricks[w%2]++; updateHUD();
+    say(w===0?'شما دست را بردید':NAMES[w]+' دست را برد');
+    await sleep(500);
+    await collectTrick(w);
+    leader=w;
+  }
+  // hand result
+  const out=handOutcome(S.hakem,S.tricks);
+  S.scores[out.winner]+=out.points; updateHUD();
+  const us=out.winner===0;
+  let title=us?'تیم شما این دست را برد':'تیم حریف این دست را برد';
+  let notes=[];
+  if(out.kot) notes.push(out.hakemWon?'کت! (۷ بر صفر) — ۲ امتیاز':'حاکم‌کُشی با کت! — ۳ امتیاز');
+  else if(!out.hakemWon) notes.push('حاکم‌کُشی — حاکمیت جابه‌جا می‌شود');
+  notes.push('امتیاز این دست: '+faDigits(out.points));
+  await modal(`<h2>${title}</h2><div>دست‌ها: ما ${faDigits(S.tricks[0])} — آن‌ها ${faDigits(S.tricks[1])}</div><div>${notes.join('<br>')}</div><div class="small">امتیاز کل: ما ${faDigits(S.scores[0])} — آن‌ها ${faDigits(S.scores[1])}</div>`,[{label:'ادامه',value:1}]);
+  S.hakem=out.newHakem;
+  S.hands=[[],[],[],[]]; S.trick=[]; S.trump=-1; updateHUD();
+  say('جمع‌کردن کارت‌ها…');
+  await returnAllToDeck();
+}
+async function startGame(){
+  S.scores=[0,0]; S.tricks=[0,0]; S.trump=-1; updateHUD();
+  await pickFirstHakem();
+  while(S.scores[0]<7&&S.scores[1]<7) await playHand();
+  const win=S.scores[0]>=7;
+  await modal(`<h2>${win?'تبریک! شما بردید 🎉':'این بار حریف برد'}</h2><div>نتیجه نهایی: ما ${faDigits(S.scores[0])} — آن‌ها ${faDigits(S.scores[1])}</div>`,[{label:'بازی دوباره',value:1}]);
+  location.reload();
+}
+
+// ---------- main loop ----------
+function animateBusts(t){
+  for(let s=1;s<4;s++){
+    const u=busts[s].userData, act=S.turn===s;
+    u.head.rotation.y=Math.sin(t*0.7+u.seed)*0.2;
+    u.head.rotation.x+=((act?0.18:Math.sin(t*0.5+u.seed)*0.04)-u.head.rotation.x)*0.1;
+    u.torso.scale.y=1+Math.sin(t*1.6+u.seed)*0.012;
+    u.crown.rotation.y=t*1.2;
+  }
+}
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  updateTweens(dt);
+  animateBusts(now/1000);
+  renderer.render(scene,camera);
+  updateLabels();
+  requestAnimationFrame(frame);
+}
+window.addEventListener('resize',()=>{ fitCamera(); layoutAll(false); layoutTrick(false); });
+$('restart').onclick=()=>{ if(confirm('بازی از ابتدا شروع شود؟')) location.reload(); };
+
+fitCamera(); resetDeck(); updateHUD();
+requestAnimationFrame(frame);
+modal('<h2>حکم ۴ نفره</h2><div>شما با «ساسان» هم‌تیم هستید و روبه‌روی «آرش» و «نیما» بازی می‌کنید.<br>اولین تیمی که به ۷ امتیاز برسد برنده است.</div><div class="small">کت (۷ دست صفر) ۲ امتیاز · حاکم‌کُشی با کت ۳ امتیاز<br>برای بهترین تجربه گوشی را افقی بگیرید.</div>',[{label:'شروع بازی',value:1}]).then(startGame);
 </script>
-</body></html>
+</body>
+</html>
