@@ -396,7 +396,7 @@ for(let s=1;s<4;s++){
 }
 
 // ---------- camera fitting ----------
-const camTarget=new V3(0,1.15,0.2);
+const camTarget=new V3(0,1.55,0.2);
 const cam={az:0,el:0.42,dist:7};
 const EL_MIN=0.14, EL_MAX=1.0, AZ_MAX=0.8;
 function updateCamera(){
@@ -411,7 +411,7 @@ function fitCamera(){
   camera.aspect=w/h;
   camera.updateProjectionMatrix();
   const tanV=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-  cam.dist=Math.max(6.2,4.8/(tanV*camera.aspect));
+  cam.dist=Math.max(5.0,4.4/(tanV*camera.aspect));
   updateCamera();
   TCS=camera.aspect<0.85?1.5:1.3;
 }
@@ -467,11 +467,11 @@ function seatWorld(seat,lp,lq){
 function humanTargets(hand){
   const n=hand.length, dist=5;
   const visH=2*dist*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)), visW=visH*camera.aspect;
-  const s=Math.min(visW*0.2/CW,visH*0.3/CH);
+  const s=Math.min(visW*0.2/CW,visH*0.36/CH);
   const cardW=CW*s;
   const maxSpan=Math.max(0.01,visW*0.94-cardW);
   const spacing=Math.min(cardW*0.62,maxSpan/Math.max(1,n-1));
-  const y0=-visH/2+CH*s*0.42;
+  const y0=-visH/2+CH*s*0.44;
   camera.updateMatrixWorld(true);
   const cq=camera.getWorldQuaternion(new Q4());
   const half=Math.max(1,(n-1)/2);
@@ -494,19 +494,25 @@ function oppTargets(seat,hand){
     return {c,p:w.p,q:w.q,s:0.8};
   });
 }
+// hand cards are drawn on top of everything so the table edge never hides them
+function setOverlay(c,on,i=0){
+  c.faceMat.depthTest=!on;
+  c.mesh.children[1].renderOrder=on?10+i:0;
+}
 function layoutHuman(){
-  for(const {c,p,q,s} of humanTargets(S.hands[0])) setCard(c,p,q,s);
+  humanTargets(S.hands[0]).forEach(({c,p,q,s},i)=>{ setCard(c,p,q,s); setOverlay(c,true,i); });
 }
 function layoutAll(animate=true){
   for(let seat=0;seat<4;seat++){
     const tg=seat===0?humanTargets(S.hands[0]):oppTargets(seat,S.hands[seat]);
-    for(const {c,p,q,s} of tg){
+    tg.forEach(({c,p,q,s},ti)=>{
+      setOverlay(c,seat===0,ti);
       c.mesh.visible=true;
       c.core.castShadow=seat!==0;
       if(animate){ animateCard(c,p,q,s,0.45,c.dealDelay||0,(c.dealDelay!=null)?1.0:0.0); }
       else setCard(c,p,q,s);
       c.dealDelay=undefined;
-    }
+    });
   }
 }
 function tableTransform(seat,layer,extra=0,card){
@@ -525,7 +531,9 @@ function layoutTrick(animate=true){
   });
 }
 function resetDeck(){
+  deckBox.visible=true;
   ALL.forEach((c,i)=>{
+    setOverlay(c,false);
     c.mesh.visible=true; c.core.castShadow=true;
     setCard(c,new V3(DECK.x,DECK.y+i*0.0008,DECK.z),Q_FACEDOWN,1);
     c.faceMat.color.setScalar(1); c.faceMat.emissiveIntensity=.28;
@@ -533,7 +541,9 @@ function resetDeck(){
 }
 async function returnAllToDeck(){
   const ps=[];
+  deckBox.visible=true;
   ALL.forEach((c,i)=>{
+    setOverlay(c,false);
     if(!c.mesh.visible) return;
     ps.push(animateCard(c,new V3(DECK.x,DECK.y+i*0.0008,DECK.z),Q_FACEDOWN,1,0.5,(i%13)*0.02,0.5));
   });
@@ -581,7 +591,7 @@ function updateLabelText(){
 const _v=new V3();
 function updateLabels(){
   for(let s=1;s<4;s++){
-    _v.copy(SEAT_POS[s]); _v.y=3.25; _v.project(camera);
+    _v.copy(SEAT_POS[s]); _v.y=2.95; _v.project(camera);
     const x=(_v.x*0.5+0.5)*window.innerWidth, y=(-_v.y*0.5+0.5)*window.innerHeight;
     labels[s].style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;
     labels[s].classList.toggle('active',S.turn===s);
@@ -647,6 +657,7 @@ function humanPick(){
 async function playToTable(seat,card){
   const h=S.hands[seat]; h.splice(h.indexOf(card),1);
   card.yawNoise=(Math.random()-0.5)*0.3;
+  setOverlay(card,false);
   S.played.add(card.id);
   S.trick.push({seat,card});
   const {p,q}=tableTransform(seat,S.trick.length-1,0,card);
@@ -717,6 +728,7 @@ async function playHand(){
   say('پخش کارت‌ها…');
   layoutAll(true); updateLabelText();
   await sleep(2400);
+  deckBox.visible=false; // deck is empty after dealing
   // tricks
   let leader=h;
   while(S.tricks[0]<7&&S.tricks[1]<7){
