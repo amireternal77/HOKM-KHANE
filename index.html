@@ -89,10 +89,86 @@ input[type=range]{width:130px;accent-color:#d4af37}
   .mbtn{padding:7px 14px;font-size:16px}.mcol{gap:7px}.row{padding:4px 12px;font-size:14px}.mcol h3{font-size:16px}
 }
 @media (max-aspect-ratio:1/1){.menuwrap{flex-direction:column}.arch{width:min(260px,70vw);min-height:220px}.mcol{width:min(340px,88vw)}}
+
+/* ---------- loading ---------- */
+#loading{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#12409a 0%,#0b2250 55%,#050f2a 100%);transition:opacity .9s ease;overflow:hidden;padding:8px}
+#loading.hide{opacity:0;pointer-events:none}
+#loading .pat{position:absolute;inset:0;opacity:.6;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cg fill='none' stroke='%23d4af37' stroke-opacity='.3' stroke-width='1.2'%3E%3Cpath d='M48 6 L90 48 L48 90 L6 48 Z'/%3E%3Cpath d='M48 22 L74 48 L48 74 L22 48 Z'/%3E%3C/g%3E%3Cpath d='M45 34 C53 34 57 42 54 49 C51 56 43 60 38 56 C42 55 44 52 44 48 C44 43 41 39 45 34Z' fill='%23d4af37' fill-opacity='.28'/%3E%3Cg fill='%231f8a8a' fill-opacity='.4'%3E%3Ccircle cx='0' cy='0' r='5'/%3E%3Ccircle cx='96' cy='0' r='5'/%3E%3Ccircle cx='0' cy='96' r='5'/%3E%3Ccircle cx='96' cy='96' r='5'/%3E%3C/g%3E%3C/svg%3E");background-size:96px 96px;animation:drift 40s linear infinite}
+@keyframes drift{to{background-position:96px 96px}}
+#loading .frame{position:relative;width:min(92vw,470px);padding:min(2.6vh,18px) 18px;text-align:center;border:3px solid #d4af37;border-radius:26px;background:linear-gradient(180deg,rgba(11,34,80,.93),rgba(5,15,42,.96));box-shadow:0 0 0 5px #0b2250,0 0 0 7px #d4af37,0 20px 60px rgba(0,0,0,.7)}
+#loading .frame:before{content:"";position:absolute;inset:7px;border:1px solid rgba(212,175,55,.55);border-radius:19px;pointer-events:none}
+.ld-star{width:min(24vh,118px);height:min(24vh,118px);display:block;margin:0 auto}
+.ld-star .spin{animation:spin 30s linear infinite}
+.ld-star .spin.r{animation-direction:reverse;animation-duration:20s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ld-title{font-size:min(17vh,90px);font-weight:900;line-height:1.15;background:linear-gradient(180deg,#fff0b8,#e0b030 55%,#a87810);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #5a3d00) drop-shadow(0 0 22px rgba(255,200,80,.5))}
+.ld-sub{font-size:min(3.6vh,15px);color:#cfe7ff;opacity:.9}
+.ld-suits{font-size:min(5vh,26px);letter-spacing:10px;color:#ffd77a;margin:2px 0}
+.ld-suits .r{color:#ff6b6b}
+.ld-bar{height:min(3.6vh,16px);border:2px solid #d4af37;border-radius:12px;background:#06142e;overflow:hidden;margin:min(1.8vh,10px) auto 0;width:86%}
+.ld-bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#1f8a8a,#35c2b8,#1f8a8a);background-size:200% 100%;animation:shine 1.2s linear infinite;transition:width .35s ease}
+@keyframes shine{to{background-position:-200% 0}}
+#ldTxt{font-size:min(3.4vh,14px);margin-top:8px;color:#ffe9b0}
+#ldTip{font-size:min(3.2vh,13px);margin-top:4px;color:#cfe7ff;opacity:.85;min-height:2.6em;line-height:1.3}
+.ld-btn{font-family:inherit;margin-top:8px;padding:8px 22px;border-radius:12px;border:2px solid #d4af37;background:#1f8a8a;color:#fff;font-size:16px}
+
+/* ---------- world HUD ---------- */
+body:not(.ingame) #hud,body:not(.ingame) #labels{display:none}
+#setBtn{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 8px);z-index:12;width:40px;height:40px;border-radius:50%;border:2px solid #d4af37;background:rgba(11,34,80,.85);color:#ffd77a;font-size:21px;padding:0;line-height:1}
+#joy{position:fixed;left:0;bottom:0;width:46vw;height:64vh;z-index:4;touch-action:none;display:none}
+body.walk #joy{display:block}
+#joyBase{position:absolute;left:28px;bottom:28px;width:112px;height:112px;border-radius:50%;border:2px solid rgba(255,215,122,.5);background:rgba(11,34,80,.28);opacity:.55}
+#joyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(255,215,122,.65);border:2px solid #d4af37}
+#hint{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);max-width:68vw;text-align:center;font-size:14px;line-height:1.7;background:rgba(8,22,56,.82);border:1px solid #d4af37;border-radius:14px;padding:5px 14px;z-index:6;pointer-events:none;opacity:0;transition:opacity .4s}
+#hint.show{opacity:1}
+#act{position:fixed;left:50%;bottom:13vh;transform:translateX(-50%);z-index:7;display:none;min-width:170px;min-height:56px;padding:0 28px;border-radius:18px;border:2px solid #ffd77a;background:linear-gradient(180deg,#22a0a0,#0f6068);color:#fff7dc;font-family:inherit;font-size:21px;font-weight:bold;box-shadow:0 0 0 3px #0b2250,0 0 24px rgba(255,215,122,.6);animation:pulse 1.4s ease-in-out infinite}
+#act.show{display:block}
+@keyframes pulse{50%{box-shadow:0 0 0 3px #0b2250,0 0 38px rgba(255,215,122,.95)}}
+body:not(.walk) #hint,body:not(.walk) #act{display:none}
+#settings{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);z-index:25;padding:16px}
+#settings.show{display:flex}
+.col{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.panel{max-height:92vh;overflow:auto}
+.btns button.full{flex:1 1 100%;line-height:1.5}
+.btns button.full small{font-size:12px;font-weight:normal;opacity:.92}
+.btns button.l1{background:linear-gradient(180deg,#3aa65a,#1b6a36)}
+.btns button.l2{background:linear-gradient(180deg,#d5a02a,#8a5f10)}
+.btns button.l3{background:linear-gradient(180deg,#c9453f,#7d1d1d)}
 </style>
+<script>
+(function(){
+  function show(msg){ var t=document.getElementById('ldTxt'); if(t&&document.getElementById('loading')){ t.innerHTML=msg+'<br><button class="ld-btn" onclick="location.reload()">تلاش دوباره</button>'; } }
+  setTimeout(function(){ if(!window.__hokmLoaded) show('بارگذاری انجام نشد. اتصال اینترنت را بررسی کنید.'); },20000);
+  window.addEventListener('error',function(e){ show('خطا: '+(e&&e.message?e.message:'نامشخص')); });
+})();
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
-<body class="inmenu">
+<body>
+<div id="loading">
+  <div class="pat"></div>
+  <div class="frame">
+    <svg class="ld-star" viewBox="-50 -50 100 100" aria-hidden="true">
+      <circle r="47" fill="none" stroke="#d4af37" stroke-width="1.6"/>
+      <circle r="43" fill="none" stroke="#d4af37" stroke-opacity=".5" stroke-width=".8" stroke-dasharray="2 3"/>
+      <g class="spin">
+        <rect x="-30" y="-30" width="60" height="60" fill="#14459a" stroke="#d4af37" stroke-width="2"/>
+        <rect x="-30" y="-30" width="60" height="60" fill="#1f8a8a" fill-opacity=".85" stroke="#d4af37" stroke-width="2" transform="rotate(45)"/>
+      </g>
+      <g class="spin r">
+        <rect x="-17" y="-17" width="34" height="34" fill="#0b2250" stroke="#ffd77a" stroke-width="1.6"/>
+        <rect x="-17" y="-17" width="34" height="34" fill="#0b2250" stroke="#ffd77a" stroke-width="1.6" transform="rotate(45)"/>
+      </g>
+      <text y="7" text-anchor="middle" font-size="22" fill="#ffd77a" font-family="Arial,sans-serif">♠</text>
+    </svg>
+    <div class="ld-title">حکم</div>
+    <div class="ld-sub">شاه بازی‌های ورق</div>
+    <div class="ld-suits"><span>♠</span> <span class="r">♥</span> <span class="r">♦</span> <span>♣</span></div>
+    <div class="ld-bar"><i id="ldBar"></i></div>
+    <div id="ldTxt">در حال بارگذاری…</div>
+    <div id="ldTip"></div>
+  </div>
+</div>
 <canvas id="c"></canvas>
 <div id="hud">
   <div id="score">
@@ -102,12 +178,13 @@ input[type=range]{width:130px;accent-color:#d4af37}
   </div>
   <div id="msg"></div>
 </div>
-<button id="pauseBtn" class="ctl" title="منو">☰</button>
-<button id="muteBtn" class="ctl" title="صدا">🔊</button>
+<button id="setBtn" title="تنظیمات">⚙</button>
 <div id="labels"></div>
 <div id="modal"></div>
-<div id="pause"></div>
-<div id="menu"></div>
+<div id="settings"></div>
+<div id="joy"><div id="joyBase"><div id="joyKnob"></div></div></div>
+<div id="hint"></div>
+<button id="act">🪑 نشستن</button>
 <div id="toast"></div>
 
 <script type="module">
@@ -239,11 +316,17 @@ const $ = id => document.getElementById(id);
 const faDigits = s => String(s).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion;
 const rnd=(a,b)=>a+Math.random()*(b-a);
+const rawSleep=ms=>new Promise(r=>setTimeout(r,ms));
+const stage=(p,t)=>{ const b=$('ldBar'); if(b) b.style.width=p+'%'; const x=$('ldTxt'); if(x&&t) x.textContent=t; return new Promise(r=>requestAnimationFrame(()=>setTimeout(r,25))); };
+const TIPS=['با هم‌تیمی‌ات هماهنگ باش؛ برد، برد تیمه.','حاکم‌کُشی شیرین‌ترین بردهاست!','کت یعنی ۷ دست بدون باخت و ۲ امتیاز.','کارت‌های رفته را بشمار تا حریف را غافلگیر کنی.','آس حکم را تا وقتی لازمه نگه دار.','هم‌تیمی‌ات روبه‌روی توست؛ دستش را نبر!'];
+let tipI=0; const tipEl=$('ldTip'); tipEl.textContent=TIPS[0];
+const tipTimer=setInterval(()=>{ tipI=(tipI+1)%TIPS.length; tipEl.textContent=TIPS[tipI]; },2600);
+window.__hokmLoaded=true;
 
 // ---------- settings ----------
-const SET={sfx:true,music:true,nature:true,vol:0.8,speed:'normal',level:'medium'};
+const SET={sfx:true,music:true,nature:true,mute:false,vol:0.8,speed:'normal',level:'medium'};
 try{ Object.assign(SET,JSON.parse(localStorage.getItem('hokm_set')||'{}')); }catch(_){}
-let muted=false;
+let muted=!!SET.mute;
 const SPEED={slow:1.5,normal:1,fast:0.6};
 const saveSet=()=>{ try{localStorage.setItem('hokm_set',JSON.stringify(SET));}catch(_){} };
 const sleep = ms => new Promise(r=>setTimeout(r,ms*(SPEED[SET.speed]||1)));
@@ -354,6 +437,8 @@ const Snd=(()=>{
   return {
     init,apply,
     click(){ tone(660,.06,'triangle',.16); },
+    step(){ burst(.06,650+Math.random()*350,.7,.2); },
+    door(){ tone(150,.5,'sawtooth',.05,0,95); burst(.3,420,2,.07); },
     deal(){ burst(.05,4200,1.2,.35); },
     place(){ burst(.09,1700,.9,.6); tone(130,.1,'sine',.35,0,70); },
     shuffle(){ for(let i=0;i<12;i++) burst(.05,2500+Math.random()*2200,.8,.3,'bandpass',i*.055); },
@@ -395,8 +480,9 @@ const FOG=0xa9c2a4;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(FOG);
 scene.fog=new THREE.Fog(FOG,16,58);
-const camera=new THREE.PerspectiveCamera(50,1,0.5,120);
+const camera=new THREE.PerspectiveCamera(50,1,0.12,120);
 scene.add(camera);
+await stage(12,'ساخت صحنه…');
 
 scene.add(new THREE.HemisphereLight(0xdcefff,0x3b5a2a,1.5));
 const sun=new THREE.DirectionalLight(0xffe2b0,2.3);
@@ -469,10 +555,20 @@ rug.rotation.x=-Math.PI/2; rug.position.y=0.012; rug.receiveShadow=true; scene.a
 // trees, bushes, rocks, flowers (instanced = cheap)
 const dummy=new THREE.Object3D();
 const tmpC=new THREE.Color();
+const TREES=[];
+function blockedZone(x,z){
+  if(x>-8&&x<8&&z>10.5&&z<24.5) return true;
+  if(Math.abs(x)<2.4&&z>3&&z<24.5) return true;
+  return false;
+}
 function place(count,rmin,rmax,fn){
   for(let i=0;i<count;i++){
-    const a=Math.random()*Math.PI*2, r=rmin+(rmax-rmin)*Math.sqrt(Math.random());
-    fn(i,Math.cos(a)*r,Math.sin(a)*r);
+    let x,z,tries=0;
+    do{
+      const a=Math.random()*Math.PI*2, r=rmin+(rmax-rmin)*Math.sqrt(Math.random());
+      x=Math.cos(a)*r; z=Math.sin(a)*r;
+    }while(blockedZone(x,z)&&++tries<30);
+    fn(i,x,z);
   }
 }
 {
@@ -486,11 +582,11 @@ function place(count,rmin,rmax,fn){
   const oakA=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.8,1).translate(0,3.8,0),leafM,NO);
   const oakB=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.25,1).translate(1.1,3.2,0.6),leafM,NO);
   place(NP,9.5,42,(i,x,z)=>{
-    const s=rnd(0.9,1.9); dummy.position.set(x,0,z); dummy.rotation.set(0,Math.random()*6.28,0); dummy.scale.set(s,s*rnd(.9,1.2),s); dummy.updateMatrix();
+    const s=rnd(0.9,1.9); TREES.push({x,z,r:0.3*s+0.15}); dummy.position.set(x,0,z); dummy.rotation.set(0,Math.random()*6.28,0); dummy.scale.set(s,s*rnd(.9,1.2),s); dummy.updateMatrix();
     trunkP.setMatrixAt(i,dummy.matrix); cones.forEach(c=>{ c.setMatrixAt(i,dummy.matrix); c.setColorAt(i,tmpC.setHSL(rnd(.29,.38),rnd(.4,.55),rnd(.14,.26))); });
   });
   place(NO,10,34,(i,x,z)=>{
-    const s=rnd(.9,1.6); dummy.position.set(x,0,z); dummy.rotation.set(0,Math.random()*6.28,0); dummy.scale.set(s,s,s); dummy.updateMatrix();
+    const s=rnd(.9,1.6); TREES.push({x,z,r:0.3*s+0.15}); dummy.position.set(x,0,z); dummy.rotation.set(0,Math.random()*6.28,0); dummy.scale.set(s,s,s); dummy.updateMatrix();
     trunkP.setMatrixAt(NP+i,dummy.matrix); oakA.setMatrixAt(i,dummy.matrix); oakB.setMatrixAt(i,dummy.matrix);
     const col=tmpC.setHSL(rnd(.22,.32),rnd(.45,.6),rnd(.22,.34)); oakA.setColorAt(i,col); oakB.setColorAt(i,col);
   });
@@ -530,6 +626,103 @@ function place(count,rmin,rmax,fn){
     g.position.set(Math.cos(a)*5.4,0,Math.sin(a)*5.4); scene.add(g);
   }
 }
+// ---------- house, path, chair 0, beacon ----------
+const brickTex=canvasTex(256,256,(g,w,h)=>{
+  g.fillStyle='#d8c8a6'; g.fillRect(0,0,w,h);
+  const bh=32,bw=64;
+  for(let y=0;y<h/bh;y++) for(let x=-1;x<w/bw+1;x++){
+    const ox=(y%2)*bw/2, v=Math.random()*26-13;
+    g.fillStyle=`rgb(${Math.round(176+v)},${Math.round(112+v*.6)},${Math.round(76+v*.4)})`;
+    g.fillRect(x*bw+ox+2,y*bh+2,bw-4,bh-4);
+  }
+},1);
+function brickMat(rx,ry){
+  const t=brickTex.clone(); t.needsUpdate=true; t.repeat.set(rx,ry);
+  return new THREE.MeshStandardMaterial({map:t,roughness:.92});
+}
+const houseG=new THREE.Group(); scene.add(houseG);
+[[0,21,8.3,0.3],[-4,18,0.3,6.3],[4,18,0.3,6.3],[-2.575,15,3.15,0.3],[2.575,15,3.15,0.3]].forEach(([cx,cz,sx,sz])=>{
+  const m=new THREE.Mesh(new THREE.BoxGeometry(sx,3,sz),brickMat(Math.max(sx,sz)/2.4,1.4));
+  m.position.set(cx,1.5,cz); houseG.add(m);
+});
+{ const l=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.7,0.3),brickMat(1,0.4)); l.position.set(0,2.65,15); houseG.add(l); }
+// door (hinged at x=-1)
+const doorPivot=new THREE.Group(); doorPivot.position.set(-1.0,0,15); houseG.add(doorPivot);
+{
+  const d=new THREE.Mesh(new THREE.BoxGeometry(2.0,2.3,0.09),new THREE.MeshStandardMaterial({color:0x1d7480,roughness:.6}));
+  d.position.set(1.0,1.15,0); doorPivot.add(d);
+  const gold=new THREE.MeshStandardMaterial({color:0xd4af37,metalness:.8,roughness:.3});
+  const knob=new THREE.Mesh(new THREE.SphereGeometry(0.07,10,8),gold); knob.position.set(1.8,1.1,0.09); doorPivot.add(knob);
+  const star=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.36,0.03,8),gold); star.rotation.x=Math.PI/2; star.position.set(1.0,1.45,0.06); doorPivot.add(star);
+}
+// roof
+{
+  const roofMat=new THREE.MeshStandardMaterial({color:0x6b3a2a,roughness:.85});
+  const ang=Math.atan2(1.6,3.4), len=Math.hypot(1.6,3.4);
+  for(const sg of [-1,1]){
+    const r=new THREE.Mesh(new THREE.BoxGeometry(9.2,0.18,len+0.2),roofMat);
+    r.position.set(0,3.85,18+sg*1.7); r.rotation.x=sg*ang; houseG.add(r);
+  }
+  const tri=new THREE.Shape(); tri.moveTo(-3.15,0); tri.lineTo(3.15,0); tri.lineTo(0,1.6); tri.closePath();
+  const triGeo=new THREE.ExtrudeGeometry(tri,{depth:0.3,bevelEnabled:false});
+  for(const px of [-4.15,3.85]){
+    const m=new THREE.Mesh(triGeo,brickMat(3,1)); m.rotation.y=Math.PI/2; m.position.set(px,3,18); houseG.add(m);
+  }
+}
+// glowing windows
+{
+  const wm=new THREE.MeshStandardMaterial({color:0xffd58a,emissive:0xffb347,emissiveIntensity:1.5,roughness:.4});
+  for(const px of [-4,4]) for(const wz of [16.8,19.3]){
+    const w=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.9,0.9),wm); w.position.set(px,1.7,wz); houseG.add(w);
+  }
+}
+// floor + small rug + light (interior design comes later)
+const plankTex=canvasTex(256,256,(g,w,h)=>{
+  for(let i=0;i<8;i++){
+    const v=Math.random()*20; g.fillStyle=`rgb(${Math.round(120+v)},${Math.round(80+v*.7)},${Math.round(48+v*.4)})`; g.fillRect(0,i*32,w,32);
+    g.fillStyle='rgba(30,18,8,.5)'; g.fillRect(0,i*32,w,2);
+    for(let k=0;k<3;k++) g.fillRect(Math.random()*w,i*32,2,32);
+  }
+},1);
+plankTex.repeat.set(2,1.6);
+{
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(8,6),new THREE.MeshStandardMaterial({map:plankTex,roughness:.85}));
+  fl.rotation.x=-Math.PI/2; fl.position.set(0,0.02,18); houseG.add(fl);
+  const hr=new THREE.Mesh(new THREE.CircleGeometry(1.7,48),new THREE.MeshStandardMaterial({map:rugTex,roughness:.95}));
+  hr.rotation.x=-Math.PI/2; hr.position.set(0,0.03,18.6); houseG.add(hr);
+}
+const houseLight=new THREE.PointLight(0xffd9a0,14,11,2); houseLight.position.set(0,2.6,18); scene.add(houseLight);
+// clearing around the house + dirt path to the table
+{
+  const c2=new THREE.Mesh(clearing.geometry,clearing.material);
+  c2.rotation.x=-Math.PI/2; c2.position.set(0,0.004,18); c2.receiveShadow=true; scene.add(c2);
+  const pathTex=canvasTex(128,256,(g,w,h)=>{
+    g.fillStyle='#8f7348'; g.fillRect(0,0,w,h);
+    for(let i=0;i<1800;i++){ const v=Math.random(); g.fillStyle=v>.5?'rgba(190,160,110,.35)':'rgba(70,50,30,.3)'; g.fillRect(Math.random()*w,Math.random()*h,2,2); }
+  });
+  const path=new THREE.Mesh(new THREE.PlaneGeometry(2.2,10.5),new THREE.MeshStandardMaterial({map:pathTex,roughness:1}));
+  path.rotation.x=-Math.PI/2; path.position.set(0,0.008,10.2); path.receiveShadow=true; scene.add(path);
+}
+// your chair at the table
+const chair0=new THREE.Group();
+{
+  const wood0=new THREE.MeshStandardMaterial({color:0x3a2616,roughness:.8});
+  const addC=(geo,x,y,z)=>{ const m=new THREE.Mesh(geo,wood0); m.position.set(x,y,z); m.castShadow=true; chair0.add(m); };
+  addC(new THREE.BoxGeometry(1.2,0.14,1.1),0,0.72,-0.05);
+  addC(new THREE.BoxGeometry(1.2,1.0,0.12),0,1.3,-0.68);
+  addC(new THREE.CylinderGeometry(0.09,0.09,0.72,10),0,0.36,-0.05);
+  addC(new THREE.CylinderGeometry(0.5,0.55,0.07,20),0,0.035,-0.05);
+  chair0.position.copy(SEAT_POS[0]); chair0.rotation.y=BODY_YAW[0]; scene.add(chair0);
+}
+// golden beacon shown over your chair after you pick a level
+const beacon=new THREE.Group(); beacon.visible=false;
+const goldBasic=new THREE.MeshBasicMaterial({color:0xffd04a,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending});
+const ringM=new THREE.Mesh(new THREE.RingGeometry(0.55,0.75,40),goldBasic); ringM.rotation.x=-Math.PI/2; ringM.position.y=0.04; beacon.add(ringM);
+const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,2.4,24,1,true),new THREE.MeshBasicMaterial({color:0xffd04a,transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending})); beam.position.y=1.2; beacon.add(beam);
+const arrow=new THREE.Mesh(new THREE.ConeGeometry(0.2,0.45,4),goldBasic); arrow.rotation.x=Math.PI; arrow.position.y=2.3; beacon.add(arrow);
+beacon.position.set(SEAT_POS[0].x,0,SEAT_POS[0].z); scene.add(beacon);
+await stage(45,'ساخت خانه و مسیر…');
+
 // fireflies
 const FF=70, ffPos=new Float32Array(FF*3), ffBase=[];
 for(let i=0;i<FF;i++){
@@ -564,6 +757,7 @@ const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.55,TABLE_Y-0.1,2
 pedestal.position.y=(TABLE_Y-0.1)/2; pedestal.castShadow=true; scene.add(pedestal);
 const base=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.2,0.12,32),woodMat);
 base.position.y=0.06; scene.add(base);
+await stage(56,'چیدن میز…');
 
 // ---------- cards ----------
 function roundedShape(w,h,r){
@@ -666,6 +860,7 @@ for(const c of ALL){
 const deckBox=new THREE.Mesh(new THREE.BoxGeometry(CW+0.02,0.25,CH+0.02),coreMat);
 deckBox.position.set(DECK.x,TABLE_Y+0.125,DECK.z); deckBox.castShadow=true; scene.add(deckBox);
 let deckShake=0;
+await stage(82,'آماده‌کردن ورق‌ها…');
 
 // ---------- busts (with animated arms) ----------
 function makeBust(o){
@@ -713,6 +908,7 @@ for(let s=1;s<4;s++){
   b.position.copy(SEAT_POS[s]); b.rotation.y=BODY_YAW[s];
   scene.add(b); busts[s]=b;
 }
+await stage(92,'نشاندن بازیکن‌ها…');
 const REACH_T=new V3(0,1.05,2.4), _d=new V3(), _cheer=new V3();
 function botReach(seat){ if(!busts[seat]) return; busts[seat].userData.reachT=1; setTimeout(()=>{ busts[seat].userData.reachT=0; },650); }
 function botCheer(seat,ms=1600){ if(!busts[seat]) return; busts[seat].userData.cheerT=1; setTimeout(()=>{ busts[seat].userData.cheerT=0; },ms); }
@@ -740,11 +936,11 @@ function animateBusts(t,dt){
   }
 }
 
-// ---------- camera ----------
+// ---------- camera & walking world ----------
 const camTarget=new V3(0,1.55,0.2);
 const cam={az:0,el:0.42,dist:7,base:7};
 const EL_MIN=0.14, EL_MAX=1.0, AZ_MAX=0.8;
-let mode='menu', blend=1, blendFrom={az:0,el:.3,dist:9};
+let mode='walk'; // 'walk' | 'trans' | 'game'
 function updateCamera(){
   const ce=Math.cos(cam.el);
   camera.position.set(camTarget.x+cam.dist*Math.sin(cam.az)*ce, camTarget.y+cam.dist*Math.sin(cam.el), camTarget.z+cam.dist*Math.cos(cam.az)*ce);
@@ -758,10 +954,144 @@ function fitCamera(){
   camera.updateProjectionMatrix();
   const tanV=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
   cam.base=Math.max(5.0,4.4/(tanV*camera.aspect));
-  if(mode==='game'&&blend>=1) cam.dist=cam.base;
-  updateCamera();
+  if(mode==='game'){ cam.dist=cam.base; updateCamera(); }
   TCS=camera.aspect<0.85?1.5:1.3;
 }
+function gamePose(){
+  const ce=Math.cos(cam.el);
+  const pos=new V3(camTarget.x+cam.dist*Math.sin(cam.az)*ce, camTarget.y+cam.dist*Math.sin(cam.el), camTarget.z+cam.dist*Math.cos(cam.az)*ce);
+  const m=new THREE.Matrix4().lookAt(pos,camTarget,AX_Y);
+  return {pos,quat:new Q4().setFromRotationMatrix(m)};
+}
+// first-person player. yaw 0 looks toward -z (from the house toward the table)
+const P={x:0,z:19.6,yaw:0,pitch:-0.04,bob:0,stepT:0,moving:0};
+function walkPose(){
+  const pos=new V3(P.x,1.62+Math.sin(P.bob)*0.035*P.moving,P.z);
+  const quat=new Q4().setFromEuler(new THREE.Euler(P.pitch,P.yaw,0,'YXZ'));
+  return {pos,quat};
+}
+const trans={on:false,t:0,dur:1.4,p0:new V3(),q0:new Q4(),to:null,done:null};
+function startTrans(toFn,dur,done){
+  trans.on=true; trans.t=0; trans.dur=dur; trans.to=toFn; trans.done=done;
+  trans.p0.copy(camera.position); trans.q0.copy(camera.quaternion);
+  mode='trans';
+}
+function stepTrans(dt){
+  trans.t+=dt;
+  const u=Math.min(1,trans.t/trans.dur), e=u*u*(3-2*u);
+  const to=trans.to();
+  camera.position.lerpVectors(trans.p0,to.pos,e);
+  camera.quaternion.slerpQuaternions(trans.q0,to.quat,e);
+  camera.updateMatrixWorld(true);
+  if(u>=1){ trans.on=false; const d=trans.done; trans.done=null; if(d) d(); }
+}
+
+// colliders: [minX,maxX,minZ,maxZ]
+const WALLS=[[-4.15,-3.85,14.85,21.15],[3.85,4.15,14.85,21.15],[-4.15,4.15,20.85,21.15],[-4.15,-1.0,14.85,15.15],[1.0,4.15,14.85,15.15]];
+const CIRC=[{x:0,z:0,r:2.9},{x:SEAT_POS[1].x,z:SEAT_POS[1].z,r:0.95},{x:SEAT_POS[2].x,z:SEAT_POS[2].z,r:0.95},{x:SEAT_POS[3].x,z:SEAT_POS[3].z,r:0.95},{x:SEAT_POS[0].x,z:SEAT_POS[0].z,r:0.55}];
+for(let k=0;k<4;k++){ const a=Math.PI/4+k*Math.PI/2; CIRC.push({x:Math.cos(a)*5.4,z:Math.sin(a)*5.4,r:0.25}); }
+const PR=0.5, WORLD_R=30;
+function circlePush(c){
+  const dx=P.x-c.x, dz=P.z-c.z, R=c.r+PR, d2=dx*dx+dz*dz;
+  if(d2<R*R&&d2>1e-8){ const d=Math.sqrt(d2), k=(R-d)/d; P.x+=dx*k; P.z+=dz*k; }
+}
+function collide(){
+  for(let pass=0;pass<2;pass++){
+    for(const w of WALLS){
+      const cx=Math.max(w[0],Math.min(w[1],P.x)), cz=Math.max(w[2],Math.min(w[3],P.z));
+      const dx=P.x-cx, dz=P.z-cz, d2=dx*dx+dz*dz;
+      if(d2<PR*PR&&d2>1e-8){ const d=Math.sqrt(d2), k=(PR-d)/d; P.x+=dx*k; P.z+=dz*k; }
+    }
+    for(const c of CIRC) circlePush(c);
+    for(const c of TREES) circlePush(c);
+  }
+  const rr=Math.hypot(P.x,P.z); if(rr>WORLD_R){ P.x*=WORLD_R/rr; P.z*=WORLD_R/rr; }
+}
+const joy={x:0,y:0,id:null};
+const keys={};
+window.addEventListener('keydown',e=>{ keys[e.code]=true; });
+window.addEventListener('keyup',e=>{ keys[e.code]=false; });
+function updateWalk(dt){
+  if(world.state==='panel'||world.state==='seating'){ P.moving+=(0-P.moving)*Math.min(1,dt*8); return; }
+  let ix=joy.x+((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0);
+  let iy=joy.y+((keys.KeyW||keys.ArrowUp)?1:0)-((keys.KeyS||keys.ArrowDown)?1:0);
+  const len=Math.hypot(ix,iy);
+  if(len>1){ ix/=len; iy/=len; }
+  const mag=Math.min(1,len);
+  if(mag>0.05){
+    const sn=Math.sin(P.yaw), cs=Math.cos(P.yaw);
+    P.x+=(cs*ix-sn*iy)*3.2*dt; P.z+=(-sn*ix-cs*iy)*3.2*dt;
+    collide();
+    P.bob+=dt*9*mag; P.stepT+=dt*mag;
+    if(P.stepT>0.42){ P.stepT=0; Snd.step(); }
+  }
+  P.moving+=((mag>0.05?1:0)-P.moving)*Math.min(1,dt*8);
+}
+let doorOpen=0, doorWant=0;
+function updateDoor(dt){
+  const want=Math.hypot(P.x,P.z-15)<3.6?1:0;
+  if(want!==doorWant){ doorWant=want; Snd.door(); }
+  doorOpen+=(doorWant-doorOpen)*Math.min(1,dt*4);
+  doorPivot.rotation.y=doorOpen*1.75;
+}
+
+// ---------- world flow ----------
+const world={state:'walk',armed:true}; // walk | panel | toChair | seating | seated
+function setBody(){
+  document.body.classList.toggle('walk',mode==='walk');
+  document.body.classList.toggle('ingame',mode==='game');
+  if(mode!=='walk'){ joy.id=null; joy.x=0; joy.y=0; }
+}
+let hintTimer=null;
+function showHint(t,ms=0){
+  const h=$('hint'); h.textContent=t; h.classList.add('show'); clearTimeout(hintTimer);
+  if(ms) hintTimer=setTimeout(()=>h.classList.remove('show'),ms);
+}
+function hideHint(){ clearTimeout(hintTimer); $('hint').classList.remove('show'); }
+function setAct(on){ $('act').classList.toggle('show',on); }
+async function openLevelPanel(){
+  world.state='panel'; joy.x=0; joy.y=0; setAct(false); hideHint();
+  const lv=await modal('<h2>سطح بازی را انتخاب کنید</h2><div class="small">بازی ۴ نفره؛ شما و ساسان هم‌تیم هستید</div>',[
+    {label:'🌱 آسان<br><small>حریف‌ها اشتباه زیاد می‌کنند</small>',value:'easy',cls:'full l1'},
+    {label:'⚔️ متوسط<br><small>حریف‌ها گاهی اشتباه می‌کنند</small>',value:'medium',cls:'full l2'},
+    {label:'👑 سخت<br><small>حریف‌ها کارت‌ها را به‌خاطر می‌سپارند</small>',value:'hard',cls:'full l3'},
+    {label:'بعداً',value:null,cls:'full alt'}]);
+  if(!lv){ world.state='walk'; world.armed=false; return; }
+  SET.level=lv; saveSet();
+  world.state='toChair'; beacon.visible=true;
+  showHint('به سمت صندلی خود (نشانه‌ی طلایی) بروید');
+}
+function sit(){
+  if(world.state!=='toChair') return;
+  world.state='seating'; setAct(false); hideHint(); beacon.visible=false;
+  cam.az=0; cam.el=0.42; cam.dist=cam.base;
+  startTrans(gamePose,1.7,()=>{
+    mode='game'; updateCamera(); setBody(); chair0.visible=false; world.state='seated';
+    gameSession();
+  });
+  setBody();
+}
+function standUp(){
+  chair0.visible=true;
+  P.x=1.3; P.z=4.3; P.yaw=Math.atan2(P.x,P.z); P.pitch=-0.1; P.moving=0; P.bob=0;
+  startTrans(walkPose,1.4,()=>{
+    mode='walk'; setBody(); world.state='walk'; world.armed=false;
+    showHint('برای بازی دوباره، از میز دور شوید و دوباره نزدیک شوید',6000);
+  });
+  setBody(); updateHUD();
+}
+function updateWorldLogic(){
+  const dT=Math.hypot(P.x,P.z);
+  if(world.state==='walk'){
+    if(!world.armed&&dT>6.5) world.armed=true;
+    if(world.armed&&dT<4.7) openLevelPanel();
+  } else if(world.state==='toChair'){
+    if(dT>8.5){ world.state='walk'; world.armed=true; beacon.visible=false; setAct(false); hideHint(); return; }
+    const dC=Math.hypot(P.x-SEAT_POS[0].x,P.z-SEAT_POS[0].z);
+    setAct(dC<2.1);
+  }
+}
+$('act').onclick=()=>{ Snd.init(); Snd.click(); sit(); };
 
 // ---------- tweens ----------
 const tweens=[];
@@ -952,14 +1282,21 @@ let drag=null;
 const cv=$('c');
 cv.addEventListener('pointerdown',e=>{
   if(drag) return;
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,az:cam.az,el:cam.el,moved:false};
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,az:cam.az,el:cam.el,moved:false};
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
 });
 cv.addEventListener('pointermove',e=>{
   if(!drag||e.pointerId!==drag.id) return;
   const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
   if(!drag.moved&&Math.hypot(dx,dy)>10) drag.moved=true;
-  if(!drag.moved||mode!=='game'||blend<1) return;
+  if(drag.moved&&mode==='walk'){
+    if(world.state!=='panel'){
+      P.yaw-=(e.clientX-drag.lx)*0.0058;
+      P.pitch=Math.max(-1.15,Math.min(1.15,P.pitch-(e.clientY-drag.ly)*0.0045));
+    }
+    drag.lx=e.clientX; drag.ly=e.clientY; return;
+  }
+  if(!drag.moved||mode!=='game') return;
   cam.az=Math.max(-AZ_MAX,Math.min(AZ_MAX,drag.az-dx*0.005));
   cam.el=Math.max(EL_MIN,Math.min(EL_MAX,drag.el+dy*0.004));
   updateCamera(); layoutHuman(); layoutTrick(false);
@@ -1127,112 +1464,94 @@ async function playHand(){
   say('جمع‌کردن کارت‌ها…');
   await returnAllToDeck();
 }
-async function startGame(){
-  S.scores=[0,0]; S.tricks=[0,0]; S.trump=-1; updateHUD();
-  await pickFirstHakem();
-  while(S.scores[0]<7&&S.scores[1]<7) await playHand();
-  const win=S.scores[0]>=7;
-  if(win) Snd.fanfare(); else Snd.lose();
-  for(const s2 of [1,2,3]) if((s2%2===0)===win) botCheer(s2,4000);
-  const r=await modal(`<h2>${win?'تبریک! شما بردید 🎉':'این بار حریف برد'}</h2><div>نتیجه نهایی: ما ${faDigits(S.scores[0])} — آن‌ها ${faDigits(S.scores[1])}</div><div class="small">سطح: ${LEVELS[SET.level]}</div>`,[{label:'بازی دوباره',value:'again'},{label:'منوی اصلی',value:'menu',cls:'alt'}]);
-  if(r==='again'){ try{sessionStorage.setItem('hokm_auto',SET.level);}catch(_){} }
-  location.reload();
+// ---------- game session (once seated you cannot leave until the match ends) ----------
+async function gameSession(){
+  while(true){
+    S.scores=[0,0]; S.tricks=[0,0]; S.trump=-1; S.trick=[]; S.hands=[[],[],[],[]]; S.turn=-1;
+    updateHUD();
+    await pickFirstHakem();
+    while(S.scores[0]<7&&S.scores[1]<7) await playHand();
+    const win=S.scores[0]>=7;
+    if(win) Snd.fanfare(); else Snd.lose();
+    for(const s2 of [1,2,3]) if((s2%2===0)===win) botCheer(s2,4000);
+    const r=await modal(`<h2>${win?'تبریک! شما بردید 🎉':'این بار حریف برد'}</h2><div>نتیجه نهایی: ما ${faDigits(S.scores[0])} — آن‌ها ${faDigits(S.scores[1])}</div><div class="small">سطح: ${LEVELS[SET.level]}</div>`,[{label:'بازی دوباره',value:'again'},{label:'برخاستن از صندلی',value:'stand',cls:'alt'}]);
+    if(r!=='again') break;
+  }
+  say('');
+  standUp();
 }
 
-// ---------- menu ----------
-const MENU=$('menu');
-function toast(t){
-  const el=$('toast'); el.textContent=t; el.style.display='block';
-  clearTimeout(toast.t); toast.t=setTimeout(()=>{ el.style.display='none'; },2200);
-}
-const sw=(k,label)=>`<div class="row"><span>${label}</span><button class="sw${SET[k]?' on':''}" data-k="${k}"></button></div>`;
+// ---------- settings (gear button, top right, always available) ----------
+const swRow=(k,label,on)=>`<div class="row"><span>${label}</span><button class="sw${on?' on':''}" data-k="${k}"></button></div>`;
 const segBtn=(v,l)=>`<button data-sp="${v}" class="${SET.speed===v?'on':''}">${l}</button>`;
-const archHTML=`<div class="arch"><div class="suits"><span>♠</span> <span class="r">♥</span></div><h1>حکم</h1><div class="sub">شاه بازی‌های ورق</div><div class="suits"><span class="r">♦</span> <span>♣</span></div></div>`;
-function renderMenu(screen){
-  let col='';
-  if(screen==='main'){
-    col=`<button class="mbtn" data-a="offline"><span>🃏 بازی آفلاین</span><small>با هوش مصنوعی</small></button>
-      <button class="mbtn dis" data-a="online"><span>🌐 بازی آنلاین</span><span class="soon">به‌زودی</span></button>
-      <button class="mbtn" data-a="settings"><span>⚙️ تنظیمات</span></button>
-      <button class="mbtn alt" data-a="rules"><span>📜 قوانین بازی</span></button>`;
-  } else if(screen==='offline'){
-    col=`<h3>سطح بازی را انتخاب کنید</h3>
-      <button class="mbtn l1" data-lv="easy"><span>🌱 آسان</span><small>حریف‌ها اشتباه زیاد می‌کنند</small></button>
-      <button class="mbtn l2" data-lv="medium"><span>⚔️ متوسط</span><small>حریف‌ها گاهی اشتباه می‌کنند</small></button>
-      <button class="mbtn l3" data-lv="hard"><span>👑 سخت</span><small>حریف‌ها کارت‌ها را به‌خاطر می‌سپارند</small></button>
-      <button class="mbtn alt" data-a="back"><span>↩ بازگشت</span></button>`;
-  } else if(screen==='settings'){
-    col=`<h3>تنظیمات</h3>${sw('sfx','صدای افکت‌ها')}${sw('music','موسیقی')}${sw('nature','صدای طبیعت')}
-      <div class="row"><span>بلندی صدا</span><input type="range" min="0" max="1" step="0.05" value="${SET.vol}" id="volR"></div>
-      <div class="row"><span>سرعت بازی</span><div class="seg">${segBtn('slow','آهسته')}${segBtn('normal','معمولی')}${segBtn('fast','سریع')}</div></div>
-      <button class="mbtn alt" data-a="back"><span>↩ بازگشت</span></button>`;
-  } else if(screen==='rules'){
-    col=`<h3>قوانین بازی</h3><div class="rules">
-      ۴ نفره، دو تیم دو نفره؛ هم‌تیمی‌ها روبه‌روی هم می‌نشینند.<br>
-      حاکم اولین دست با پخش تک‌کارت تا اولین آس مشخص می‌شود.<br>
-      حاکم بعد از دیدن ۵ کارت اول، حکم را انتخاب می‌کند.<br>
-      هر تیم که ۷ دست ببرد، امتیاز آن دست را می‌گیرد. مجبورید هم‌خال بازی کنید؛ اگر نداشتید هر کارتی مجاز است.<br>
-      کت (۷ دست بدون باخت): ۲ امتیاز. اگر تیم حاکم دست را ببازد، حاکمیت به نفر بعدی می‌رسد (حاکم‌کُشی) و با کت ۳ امتیاز می‌گیرد.<br>
-      اولین تیمی که به ۷ امتیاز برسد برنده است.</div>
-      <button class="mbtn alt" data-a="back"><span>↩ بازگشت</span></button>`;
-  }
-  MENU.innerHTML=`<div class="menuwrap">${archHTML}<div class="mcol">${col}</div></div>`;
-  const vr=$('volR'); if(vr) vr.oninput=()=>{ SET.vol=+vr.value; saveSet(); Snd.apply(); };
+function openSettings(){
+  const o=$('settings'); o.className='show';
+  o.innerHTML=`<div class="panel"><h2>تنظیمات</h2><div class="col">
+    ${swRow('snd','صدا',!muted)}${swRow('sfx','صدای افکت‌ها',SET.sfx)}${swRow('music','موسیقی',SET.music)}${swRow('nature','صدای طبیعت',SET.nature)}
+    <div class="row"><span>بلندی صدا</span><input type="range" min="0" max="1" step="0.05" value="${SET.vol}" id="volR"></div>
+    <div class="row"><span>سرعت بازی</span><div class="seg">${segBtn('slow','آهسته')}${segBtn('normal','معمولی')}${segBtn('fast','سریع')}</div></div>
+    </div><div class="btns"><button data-x="close">بستن</button></div></div>`;
+  const vr=$('volR'); vr.oninput=()=>{ SET.vol=+vr.value; saveSet(); Snd.apply(); };
 }
-MENU.addEventListener('click',e=>{
+$('setBtn').onclick=()=>{ Snd.init(); Snd.click(); openSettings(); };
+$('settings').onclick=e=>{
+  const o=$('settings');
+  if(e.target===o){ o.className=''; o.innerHTML=''; return; }
   const b=e.target.closest('button'); if(!b) return;
   Snd.init(); Snd.click();
-  if(b.dataset.a){
-    const a=b.dataset.a;
-    if(a==='offline') renderMenu('offline');
-    else if(a==='settings') renderMenu('settings');
-    else if(a==='rules') renderMenu('rules');
-    else if(a==='back') renderMenu('main');
-    else if(a==='online') toast('بازی آنلاین در نسخه‌های بعدی اضافه می‌شود');
-  } else if(b.dataset.lv){
-    SET.level=b.dataset.lv; saveSet(); beginGame();
-  } else if(b.dataset.k){
-    const k=b.dataset.k; SET[k]=!SET[k]; saveSet(); b.classList.toggle('on',SET[k]); Snd.apply();
+  if(b.dataset.x==='close'){ o.className=''; o.innerHTML=''; }
+  else if(b.dataset.k){
+    const k=b.dataset.k;
+    if(k==='snd'){ muted=!muted; SET.mute=muted; b.classList.toggle('on',!muted); }
+    else { SET[k]=!SET[k]; b.classList.toggle('on',SET[k]); }
+    saveSet(); Snd.apply();
   } else if(b.dataset.sp){
     SET.speed=b.dataset.sp; saveSet();
-    MENU.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('on',x===b));
+    o.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('on',x===b));
   }
-});
-function beginGame(){
-  MENU.classList.add('hidden');
-  document.body.classList.remove('inmenu');
-  blendFrom={az:((cam.az+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI,el:cam.el,dist:cam.dist};
-  blend=0; mode='game';
-  $('muteBtn').textContent=muted?'🔇':'🔊';
-  updateHUD();
-  startGame();
-}
-$('muteBtn').onclick=()=>{ muted=!muted; $('muteBtn').textContent=muted?'🔇':'🔊'; Snd.init(); Snd.apply(); };
-$('pauseBtn').onclick=()=>{
-  const p=$('pause'); p.className='show';
-  p.innerHTML=`<div class="panel"><h2>توقف</h2><div class="small">سطح: ${LEVELS[SET.level]}</div><div class="btns"><button data-x="go">ادامه بازی</button><button data-x="menu" class="alt">بازگشت به منو</button></div></div>`;
-  p.onclick=e=>{
-    const b=e.target.closest('button'); if(!b) return;
-    Snd.click();
-    if(b.dataset.x==='go'){ p.className=''; p.innerHTML=''; }
-    else if(b.dataset.x==='menu'){ location.reload(); }
-  };
 };
+
+// ---------- joystick (left side, appears where you touch) ----------
+const joyEl=$('joy'), jBase=$('joyBase'), jKnob=$('joyKnob');
+let jOrigin={x:0,y:0};
+joyEl.addEventListener('pointerdown',e=>{
+  if(joy.id!==null) return;
+  joy.id=e.pointerId;
+  try{ joyEl.setPointerCapture(e.pointerId); }catch(_){}
+  const r=joyEl.getBoundingClientRect();
+  const x=Math.max(60,Math.min(r.width-60,e.clientX-r.left)), y=Math.max(60,Math.min(r.height-60,e.clientY-r.top));
+  jOrigin={x:r.left+x,y:r.top+y};
+  jBase.style.left=(x-56)+'px'; jBase.style.top=(y-56)+'px'; jBase.style.bottom='auto'; jBase.style.opacity='.85';
+  jKnob.style.transform='translate(0,0)';
+  e.preventDefault();
+});
+joyEl.addEventListener('pointermove',e=>{
+  if(e.pointerId!==joy.id) return;
+  let dx=e.clientX-jOrigin.x, dy=e.clientY-jOrigin.y; const R=50, d=Math.hypot(dx,dy);
+  if(d>R){ dx*=R/d; dy*=R/d; }
+  jKnob.style.transform=`translate(${dx}px,${dy}px)`;
+  const nx=dx/R, ny=dy/R;
+  if(Math.hypot(nx,ny)<0.14){ joy.x=0; joy.y=0; } else { joy.x=nx; joy.y=-ny; }
+});
+const joyEnd=e=>{
+  if(e.pointerId!==joy.id) return;
+  joy.id=null; joy.x=0; joy.y=0;
+  jKnob.style.transform='translate(0,0)';
+  jBase.style.opacity='.55'; jBase.style.left='28px'; jBase.style.top='auto'; jBase.style.bottom='28px';
+};
+joyEl.addEventListener('pointerup',joyEnd);
+joyEl.addEventListener('pointercancel',joyEnd);
 
 // ---------- main loop ----------
 let last=performance.now(), T=0;
 function frame(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now; T+=dt;
-  if(mode==='menu'){
-    cam.az=T*0.1; cam.el=0.3+Math.sin(T*0.2)*0.04; cam.dist=cam.base*1.3;
-    updateCamera();
-  } else if(blend<1){
-    blend=Math.min(1,blend+dt/1.4);
-    const e=blend*blend*(3-2*blend);
-    cam.az=blendFrom.az*(1-e); cam.el=blendFrom.el+(0.42-blendFrom.el)*e; cam.dist=blendFrom.dist+(cam.base-blendFrom.dist)*e;
-    updateCamera();
-    if(blend>=1){ cam.az=0; cam.el=0.42; cam.dist=cam.base; updateCamera(); }
-  }
+  if(mode==='walk'){
+    updateWalk(dt); updateWorldLogic();
+    const wp=walkPose(); camera.position.copy(wp.pos); camera.quaternion.copy(wp.quat); camera.updateMatrixWorld(true);
+  } else if(mode==='trans'){ stepTrans(dt); }
+  updateDoor(dt);
+  if(beacon.visible){ ringM.scale.setScalar(1+Math.sin(T*3)*0.06); arrow.position.y=2.3+Math.sin(T*3)*0.12; arrow.rotation.y=T*1.5; beam.material.opacity=0.13+Math.sin(T*3)*0.04; }
   updateTweens(dt);
   animateBusts(T,dt);
   updateFireflies(T);
@@ -1241,16 +1560,18 @@ function frame(now){
   updateLabels();
   requestAnimationFrame(frame);
 }
-window.addEventListener('resize',()=>{ fitCamera(); layoutHuman(); layoutTrick(false); });
+window.addEventListener('resize',()=>{ fitCamera(); if(mode==='game'){ layoutHuman(); layoutTrick(false); } });
 
-fitCamera(); resetDeck(); updateHUD();
-renderMenu('main');
+// ---------- boot: finish loading, then spawn inside the house ----------
+fitCamera(); resetDeck(); updateHUD(); setBody();
+{ const wp=walkPose(); camera.position.copy(wp.pos); camera.quaternion.copy(wp.quat); camera.updateMatrixWorld(true); }
 requestAnimationFrame(frame);
-{
-  let auto=null;
-  try{ auto=sessionStorage.getItem('hokm_auto'); sessionStorage.removeItem('hokm_auto'); }catch(_){}
-  if(auto&&LEVELS[auto]){ SET.level=auto; beginGame(); }
-}
+await stage(100,'همه‌چیز آماده است');
+await rawSleep(Math.max(600,3300-performance.now()));
+$('loading').classList.add('hide');
+clearInterval(tipTimer);
+setTimeout(()=>{ const l=$('loading'); if(l) l.remove(); },1100);
+showHint('با جوی‌استیک سمت چپ راه بروید و با کشیدن انگشت به اطراف نگاه کنید. از در بیرون بروید و به سمت میز بازی بروید.',10000);
 </script>
 </body>
 </html>
