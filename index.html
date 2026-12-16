@@ -140,6 +140,18 @@ body:not(.walk) #hint,body:not(.walk) #act{display:none}
 .btns button.l1{background:linear-gradient(180deg,#3aa65a,#1b6a36)}
 .btns button.l2{background:linear-gradient(180deg,#d5a02a,#8a5f10)}
 .btns button.l3{background:linear-gradient(180deg,#c9453f,#7d1d1d)}
+#money{position:fixed;right:58px;top:calc(env(safe-area-inset-top) + 13px);z-index:12;height:30px;min-width:96px;box-sizing:border-box;padding:0 12px 0 40px;direction:ltr;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,rgba(170,176,188,.52),rgba(110,116,130,.5));border:1px solid rgba(255,255,255,.28);border-radius:16px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  box-shadow:0 2px 8px rgba(0,0,0,.35),inset 0 1px 2px rgba(255,255,255,.25),0 0 10px rgba(190,196,210,.18);pointer-events:none}
+#money .coin{position:absolute;left:-9px;top:50%;width:44px;height:44px;margin-top:-22px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
+#money b{font-size:16px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);font-weight:bold;letter-spacing:.3px}
+#money.bump .coin{animation:coinb .6s ease-out}
+@keyframes coinb{30%{transform:scale(1.28) rotate(-12deg)}100%{transform:none}}
+.plus{position:fixed;right:70px;top:calc(env(safe-area-inset-top) + 48px);z-index:13;color:#ffe27a;font-weight:bold;font-size:18px;text-shadow:0 1px 3px #000;pointer-events:none;animation:plusUp 1.6s ease-out forwards}
+@keyframes plusUp{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-26px)}}
+.panel .gold{color:#ffd77a;font-weight:bold;font-size:18px}
+.panel .tut{text-align:right;font-size:15px;line-height:2}
+.panel .pg{font-size:12px;opacity:.7;margin-top:4px}
 #exitBtn{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 56px);z-index:12;width:40px;height:40px;border-radius:50%;border:2px solid #d4af37;background:rgba(90,20,24,.88);color:#fff;font-size:19px;padding:0;line-height:1}
 body:not(.ingame) #exitBtn{display:none}
 #confirm{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);z-index:26;padding:16px}
@@ -187,6 +199,16 @@ body:not(.ingame) #exitBtn{display:none}
   </div>
   <div id="msg"></div>
 </div>
+<div id="money"><svg class="coin" viewBox="0 0 64 64"><defs>
+<radialGradient id="cg1" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff1a8"/><stop offset=".45" stop-color="#f2c340"/><stop offset="1" stop-color="#a8741a"/></radialGradient>
+<linearGradient id="cg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#b8821f"/></linearGradient></defs>
+<circle cx="32" cy="32" r="30" fill="url(#cg1)" stroke="#8a5a10" stroke-width="2"/>
+<circle cx="32" cy="32" r="24.5" fill="none" stroke="#8a5a10" stroke-width="1.6" opacity=".75"/>
+<circle cx="32" cy="32" r="26.2" fill="none" stroke="#fff3b8" stroke-width="1" opacity=".7"/>
+<path d="M32 15.5 L45 32 L32 48.5 L19 32 Z" fill="#7a4e0c" opacity=".55" transform="translate(1.6,2)"/>
+<path d="M32 15.5 L45 32 L32 48.5 L19 32 Z" fill="url(#cg2)" stroke="#8a5a10" stroke-width="1.2"/>
+<path d="M32 15.5 L19 32 L32 32 Z" fill="#fff6c8" opacity=".55"/>
+<path d="M32 48.5 L45 32 L32 32 Z" fill="#8a5a10" opacity=".28"/></svg><b id="moneyN">۰</b></div>
 <button id="setBtn" title="تنظیمات">⚙</button>
 <button id="exitBtn" title="خروج از بازی">🚪</button>
 <div id="labels"></div>
@@ -345,6 +367,21 @@ try{ Object.assign(SET,JSON.parse(localStorage.getItem('hokm_set')||'{}')); }cat
 let muted=!!SET.mute;
 const SPEED={slow:1.5,normal:1,fast:0.6};
 const saveSet=()=>{ try{localStorage.setItem('hokm_set',JSON.stringify(SET));}catch(_){} };
+// ---------- player record + money (saved on this phone) ----------
+const SAVE={money:0,games:0,wins:0,kot:0,hk:0,hands:0,tut:false};
+try{ Object.assign(SAVE,JSON.parse(localStorage.getItem('hokm_save')||'{}')); }catch(_){}
+const persist=()=>{ try{localStorage.setItem('hokm_save',JSON.stringify(SAVE));}catch(_){} };
+const PAY={easy:100,medium:250,hard:500};   // prize for winning a match (kot / hakem-kushi bonuses are fractions of it)
+const fmtNum=n=>faDigits(Math.round(n).toLocaleString('en-US').replace(/,/g,'٬'));
+function renderMoney(bump){
+  const e=$('moneyN'); if(e) e.textContent=fmtNum(SAVE.money);
+  if(bump){ const m=$('money'); m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); }
+}
+function addMoney(n){
+  SAVE.money=Math.max(0,SAVE.money+n); persist(); renderMoney(true);
+  if(n>0){ const p=document.createElement('div'); p.className='plus'; p.textContent='+'+fmtNum(n); document.body.appendChild(p); setTimeout(()=>p.remove(),1700); }
+}
+renderMoney();
 class Abort extends Error{}
 const session={id:0,abort:false};
 const sleep = ms => { const id=session.id; return new Promise((res,rej)=>setTimeout(()=>{ if(session.abort||session.id!==id) rej(new Abort('abort')); else res(); },ms*(SPEED[SET.speed]||1))); };
@@ -574,7 +611,7 @@ rug.rotation.x=-Math.PI/2; rug.position.y=0.012; rug.receiveShadow=true; scene.a
 const dummy=new THREE.Object3D();
 const tmpC=new THREE.Color();
 const TREES=[];
-const HW=12, HD=9, HZ0=28, HH=3.6, DOOR_W=2.0, DOOR_H=2.7, HZC=HZ0+HD/2, HZ1=HZ0+HD;
+const HW=22, HD=15, HZ0=28, HH=3.8, DOOR_W=2.0, DOOR_H=2.7, HZC=HZ0+HD/2, HZ1=HZ0+HD;
 function blockedZone(x,z){
   if(x>-(HW/2+4)&&x<(HW/2+4)&&z>HZ0-3&&z<HZ1+3) return true;
   if(Math.abs(x)<2.6&&z>3&&z<HZ0) return true;
@@ -676,6 +713,8 @@ function plasterMat(len){
 }
 const houseG=new THREE.Group(); scene.add(houseG);
 const WALLS=[];
+const ZP=HZ0+8, XB=-1, XT=6, DW_IN=1.6, DH_IN=2.45;   // partition line, room dividers, inner doorway size
+const ROOMDOORS=[{x:-4,name:'اتاق خواب'},{x:2.5,name:'حمام'},{x:8.5,name:'دستشویی'}];
 {
   const hw2=HW/2+0.15, fw=hw2-DOOR_W/2;
   const defs=[
@@ -692,6 +731,34 @@ const WALLS=[];
     WALLS.push([w.cx-w.sx/2,w.cx+w.sx/2,w.cz-w.sz/2,w.cz+w.sz/2]);
   }
 }
+// interior partitions (plaster both sides) with doorways to bedroom / bathroom / toilet
+const innerDoors=[];
+function partWall(x0,x1,z0,z1,h,y0,solid){
+  const sx=x1-x0, sz=z1-z0, len=Math.max(sx,sz);
+  const m=new THREE.Mesh(new THREE.BoxGeometry(sx,h,sz),plasterMat(len)); m.position.set((x0+x1)/2,y0+h/2,(z0+z1)/2); houseG.add(m);
+  if(solid) WALLS.push([x0,x1,z0,z1]);
+}
+{
+  const T=0.2; let st=-HW/2+0.15;
+  for(const d of ROOMDOORS){
+    partWall(st,d.x-DW_IN/2,ZP-T/2,ZP+T/2,HH,0,true); st=d.x+DW_IN/2;
+    partWall(d.x-DW_IN/2,d.x+DW_IN/2,ZP-T/2,ZP+T/2,HH-DH_IN,DH_IN,false);
+    // room sign above the doorway (living side)
+    const sg=canvasTex(256,72,(g,w,h)=>{ g.fillStyle='#0f2f6e'; g.fillRect(0,0,w,h); g.strokeStyle='#d4af37'; g.lineWidth=5; g.strokeRect(4,4,w-8,h-8);
+      g.fillStyle='#ffd77a'; g.font='bold 36px Vazirmatn,Tahoma,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(d.name,w/2,h/2+2); });
+    const sp=new THREE.Mesh(new THREE.PlaneGeometry(1.4,0.4),new THREE.MeshBasicMaterial({map:sg,color:0xdddddd}));
+    sp.rotation.y=Math.PI; sp.position.set(d.x,DH_IN+0.55,ZP-T/2-0.012); houseG.add(sp);
+    // door leaf (swings into the room when you get close)
+    const piv=new THREE.Group(); piv.position.set(d.x-DW_IN/2,0,ZP); houseG.add(piv);
+    const leaf=new THREE.Mesh(new THREE.BoxGeometry(DW_IN-0.04,DH_IN-0.04,0.07),new THREE.MeshStandardMaterial({color:0x7a5230,roughness:.7}));
+    leaf.position.set(DW_IN/2,DH_IN/2,0); piv.add(leaf);
+    const kb=new THREE.Mesh(new THREE.SphereGeometry(0.05,8,6),new THREE.MeshStandardMaterial({color:0xd4af37,metalness:.8,roughness:.3})); kb.position.set(DW_IN-0.15,1.1,0.06); piv.add(kb);
+    innerDoors.push({piv,x:d.x,z:ZP,open:0});
+  }
+  partWall(st,HW/2-0.15,ZP-T/2,ZP+T/2,HH,0,true);
+  partWall(XB-T/2,XB+T/2,ZP+T/2,HZ1-0.15,HH,0,true);
+  partWall(XT-T/2,XT+T/2,ZP+T/2,HZ1-0.15,HH,0,true);
+}
 {
   const lh=HH-DOOR_H;
   const l=new THREE.Mesh(new THREE.BoxGeometry(DOOR_W,lh,0.3),brickMat(1,0.5)); l.position.set(0,DOOR_H+lh/2,HZ0); houseG.add(l);
@@ -707,14 +774,14 @@ const doorPivot=new THREE.Group(); doorPivot.position.set(-DOOR_W/2,0,HZ0); hous
   const star=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,0.03,8),gold); star.rotation.x=Math.PI/2; star.position.set(DOOR_W/2,1.7,0.06); doorPivot.add(star);
 }
 // roof: terracotta tiles, turquoise ridge, chimney
-const RISE=2.2, HALFRUN=HD/2+0.45;
+const RISE=3.3, HALFRUN=HD/2+0.45;
 {
   const rt=canvasTex(128,128,(g,w,h)=>{
     g.fillStyle='#8a3d2a'; g.fillRect(0,0,w,h);
     for(let y=0;y<h;y+=16){ g.fillStyle=(y/16)%2?'#9c4a33':'#7c3524'; g.fillRect(0,y,w,14); }
     for(let i=0;i<300;i++){ g.fillStyle='rgba(0,0,0,.08)'; g.fillRect(Math.random()*w,Math.random()*h,3,2); }
   },1);
-  rt.repeat.set(7,3);
+  rt.repeat.set(12,5);
   const roofMat=new THREE.MeshStandardMaterial({map:rt,roughness:.85});
   const ang=Math.atan2(RISE,HALFRUN), len=Math.hypot(RISE,HALFRUN);
   for(const sg of [-1,1]){
@@ -735,13 +802,15 @@ const RISE=2.2, HALFRUN=HD/2+0.45;
 {
   const wm=new THREE.MeshStandardMaterial({color:0xffd58a,emissive:0xffb347,emissiveIntensity:1.5,roughness:.4});
   const fm=new THREE.MeshStandardMaterial({color:0x3a2616,roughness:.8});
-  for(const px of [-HW/2,HW/2]) for(const wz of [HZ0+2.4,HZ1-2.4]){
+  // side walls: [x, z]
+  for(const [px,wz] of [[-HW/2,HZ0+1.7],[-HW/2,HZ0+11],[HW/2,HZ0+11],[HW/2,HZ0+2.2]]){
     const f=new THREE.Mesh(new THREE.BoxGeometry(0.42,1.3,1.3),fm); f.position.set(px,1.9,wz); houseG.add(f);
     const w=new THREE.Mesh(new THREE.BoxGeometry(0.5,1.05,1.05),wm); w.position.set(px,1.9,wz); houseG.add(w);
   }
-  for(const wx of [-3,3]){
-    const f=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.3,0.42),fm); f.position.set(wx,1.9,HZ1); houseG.add(f);
-    const w=new THREE.Mesh(new THREE.BoxGeometry(1.05,1.05,0.5),wm); w.position.set(wx,1.9,HZ1); houseG.add(w);
+  // front wall (beside the door) and back wall (bathroom)
+  for(const [wx,wz] of [[-6.5,HZ0],[6.5,HZ0],[-5,HZ1],[2.5,HZ1]]){
+    const f=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.3,0.42),fm); f.position.set(wx,1.9,wz); houseG.add(f);
+    const w=new THREE.Mesh(new THREE.BoxGeometry(1.05,1.05,0.5),wm); w.position.set(wx,1.9,wz); houseG.add(w);
   }
 }
 // outside details: stone step + door lanterns
@@ -764,11 +833,26 @@ const plankTex=canvasTex(256,256,(g,w,h)=>{
   }
 },1);
 plankTex.repeat.set(HW/4,HD/4);
+const tileTex=canvasTex(128,128,(g,w,h)=>{
+  g.fillStyle='#cfd8d4'; g.fillRect(0,0,w,h);
+  for(let y=0;y<2;y++) for(let x=0;x<2;x++){ g.fillStyle=(x+y)%2?'#e9efe9':'#2a8f95'; g.fillRect(x*64+2,y*64+2,60,60); }
+},1);
+function tileFloor(x0,x1,z0,z1){
+  const t=tileTex.clone(); t.needsUpdate=true; t.repeat.set((x1-x0)/1.4,(z1-z0)/1.4);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),new THREE.MeshStandardMaterial({map:t,roughness:.45}));
+  m.rotation.x=-Math.PI/2; m.position.set((x0+x1)/2,0.028,(z0+z1)/2); houseG.add(m);
+}
 {
   const fl=new THREE.Mesh(new THREE.PlaneGeometry(HW,HD),new THREE.MeshStandardMaterial({map:plankTex,roughness:.85}));
   fl.rotation.x=-Math.PI/2; fl.position.set(0,0.02,HZC); houseG.add(fl);
-  const hr=new THREE.Mesh(new THREE.CircleGeometry(2.6,48),new THREE.MeshStandardMaterial({map:rugTex,roughness:.95}));
-  hr.rotation.x=-Math.PI/2; hr.position.set(0,0.03,HZC); houseG.add(hr);
+  tileFloor(XB,XT,ZP+0.1,HZ1-0.15);          // bathroom
+  tileFloor(XT,HW/2-0.15,ZP+0.1,HZ1-0.15);   // toilet
+  tileFloor(3.6,HW/2-0.15,HZ0+0.15,ZP-0.1);  // kitchen
+  const rg=(x,z,r,sx=1,sz=1)=>{ const m=new THREE.Mesh(new THREE.CircleGeometry(r,48),new THREE.MeshStandardMaterial({map:rugTex,roughness:.95})); m.rotation.x=-Math.PI/2; m.position.set(x,0.035,z); m.scale.set(sx,sz,1); houseG.add(m); };
+  rg(-4.8,HZ0+4,2.6,1.2,0.85);      // living room rug
+  rg(-6,ZP+3.6,1.9,1.2,0.8);        // bedroom rug
+  const mat=new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.0),new THREE.MeshStandardMaterial({color:0x6a2c2c,roughness:1}));
+  mat.rotation.x=-Math.PI/2; mat.position.set(0,0.035,HZ0+1.3); houseG.add(mat);
   const ct=canvasTex(256,256,(g,w,h)=>{
     for(let i=0;i<8;i++){ const v=Math.random()*14; g.fillStyle=`rgb(${Math.round(70+v)},${Math.round(44+v*.6)},${Math.round(28+v*.4)})`; g.fillRect(0,i*32,w,32); g.fillStyle='rgba(0,0,0,.4)'; g.fillRect(0,i*32,w,2); }
   },1);
@@ -776,20 +860,22 @@ plankTex.repeat.set(HW/4,HD/4);
   const ceil=new THREE.Mesh(new THREE.PlaneGeometry(HW,HD),new THREE.MeshStandardMaterial({map:ct,roughness:.9}));
   ceil.rotation.x=Math.PI/2; ceil.position.set(0,HH-0.01,HZC); houseG.add(ceil);
   const beamM=new THREE.MeshStandardMaterial({color:0x2e1c10,roughness:.8});
-  for(let i=0;i<4;i++){
-    const b=new THREE.Mesh(new THREE.BoxGeometry(HW,0.28,0.3),beamM); b.position.set(0,HH-0.15,HZ0+(i+0.5)*HD/4); houseG.add(b);
+  for(let i=0;i<5;i++){
+    const b=new THREE.Mesh(new THREE.BoxGeometry(HW,0.28,0.3),beamM); b.position.set(0,HH-0.15,HZ0+(i+0.5)*HD/5); houseG.add(b);
   }
   const lampM=new THREE.MeshStandardMaterial({color:0xffe0a0,emissive:0xffb347,emissiveIntensity:2,roughness:.4});
-  for(const lx of [-3.2,0,3.2]){
-    const cord=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.7,6),beamM); cord.position.set(lx,HH-0.35,HZC); houseG.add(cord);
-    const lamp2=new THREE.Mesh(new THREE.SphereGeometry(0.22,14,10),lampM); lamp2.position.set(lx,HH-0.85,HZC); houseG.add(lamp2);
+  for(const [lx,lz] of [[-5,HZ0+4],[1,HZ0+4],[6.5,HZ0+4],[-6,ZP+3.5],[2.5,ZP+3.5],[8.5,ZP+3.5]]){
+    const cord=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.7,6),beamM); cord.position.set(lx,HH-0.35,lz); houseG.add(cord);
+    const lamp2=new THREE.Mesh(new THREE.SphereGeometry(0.22,14,10),lampM); lamp2.position.set(lx,HH-0.85,lz); houseG.add(lamp2);
   }
 }
-const houseLight=new THREE.PointLight(0xffd9a0,22,16,2); houseLight.position.set(0,HH-1.0,HZC); scene.add(houseLight);
+const houseLight=new THREE.PointLight(0xffd9a0,24,17,2); houseLight.position.set(-4,HH-1.0,HZ0+4); scene.add(houseLight);
+{ const l2=new THREE.PointLight(0xffd9a0,20,15,2); l2.position.set(6.5,HH-1.0,HZ0+4); scene.add(l2);
+  const l3=new THREE.PointLight(0xffe2b0,20,16,2); l3.position.set(2,HH-1.0,ZP+3.5); scene.add(l3); }
 // clearing around the house + dirt path to the table
 {
   const c2=new THREE.Mesh(clearing.geometry,clearing.material);
-  c2.rotation.x=-Math.PI/2; c2.position.set(0,0.004,HZC); c2.scale.set(1.7,1.7,1); c2.receiveShadow=true; scene.add(c2);
+  c2.rotation.x=-Math.PI/2; c2.position.set(0,0.004,HZC); c2.scale.set(2.3,1.9,1); c2.receiveShadow=true; scene.add(c2);
   const pathTex=canvasTex(128,256,(g,w,h)=>{
     g.fillStyle='#8f7348'; g.fillRect(0,0,w,h);
     for(let i=0;i<1800;i++){ const v=Math.random(); g.fillStyle=v>.5?'rgba(190,160,110,.35)':'rgba(70,50,30,.3)'; g.fillRect(Math.random()*w,Math.random()*h,2,2); }
@@ -799,6 +885,67 @@ const houseLight=new THREE.PointLight(0xffd9a0,22,16,2); houseLight.position.set
   const path=new THREE.Mesh(new THREE.PlaneGeometry(2.4,plen),new THREE.MeshStandardMaterial({map:pathTex,roughness:1}));
   path.rotation.x=-Math.PI/2; path.position.set(0,0.008,5.2+plen/2); path.receiveShadow=true; scene.add(path);
 }
+// ---- rooms: open kitchen, bathroom, toilet, bedroom (movable furniture comes with the shop) ----
+{
+  const wood=new THREE.MeshStandardMaterial({color:0x7a4b2a,roughness:.7});
+  const top=new THREE.MeshStandardMaterial({color:0xe6e2d8,roughness:.35});
+  const white=new THREE.MeshStandardMaterial({color:0xf2f2ee,roughness:.3});
+  const steel=new THREE.MeshStandardMaterial({color:0xb9c0c8,metalness:.8,roughness:.3});
+  const dark=new THREE.MeshStandardMaterial({color:0x2c3138,roughness:.5});
+  const add=(geo,mat,x,y,z,ry=0)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.rotation.y=ry; m.castShadow=false; houseG.add(m); return m; };
+  const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+  // kitchen: sink counter on the right wall + island that opens onto the living room
+  add(B(0.75,0.9,3.5),wood,10.475,0.45,33.9); add(B(0.85,0.06,3.6),top,10.42,0.93,33.9);
+  add(B(0.5,0.12,0.9),dark,10.35,0.94,33.9); add(new THREE.CylinderGeometry(0.03,0.03,0.4,8),steel,10.75,1.14,33.9);
+  add(B(0.3,0.04,0.04),steel,10.6,1.33,33.9);
+  add(B(0.45,0.8,3.5),wood,10.62,2.3,33.9);
+  add(B(1.8,0.92,2.6),wood,6.2,0.46,32.4); add(B(2.0,0.06,2.8),top,6.2,0.95,32.4);
+  for(const z of [31.4,32.4,33.4]){ add(new THREE.CylinderGeometry(0.22,0.2,0.08,14),dark,4.75,0.72,z); add(new THREE.CylinderGeometry(0.04,0.04,0.7,8),steel,4.75,0.36,z); }
+  WALLS.push([10.1,10.85,32.15,35.65],[5.3,7.1,31.1,33.7]);
+  // bathroom: washbasin + mirror on the back wall (the bathtub spot stays free)
+  add(new THREE.CylinderGeometry(0.12,0.16,0.8,12),white,2.5,0.42,42.5); add(B(0.7,0.14,0.5),white,2.5,0.85,42.55);
+  add(new THREE.CylinderGeometry(0.025,0.025,0.25,8),steel,2.5,1.0,42.72);
+  const mir=add(new THREE.PlaneGeometry(0.9,1.1),new THREE.MeshStandardMaterial({color:0xaeeaf0,metalness:.9,roughness:.08}),2.5,1.75,42.84); mir.rotation.y=Math.PI;
+  add(B(1.0,1.2,0.04),wood,2.5,1.75,42.86).rotation.y=0;
+  WALLS.push([2.1,2.9,42.2,43]);
+  // toilet room: toilet + small basin
+  add(B(0.5,0.4,0.7),white,8.5,0.2,42.4); add(B(0.5,0.75,0.2),white,8.5,0.62,42.85); add(new THREE.CylinderGeometry(0.22,0.22,0.06,16),white,8.5,0.43,42.25);
+  add(B(0.4,0.12,0.3),white,10.4,0.9,40.5); add(B(0.1,0.9,0.1),white,10.4,0.45,40.5);
+  WALLS.push([8.15,8.85,41.9,43],[10.2,10.85,40.3,40.7]);
+  // bedroom: wardrobe in the corner
+  add(B(2.4,2.5,0.8),wood,-9.5,1.25,42.5); add(B(0.04,2.2,0.02),new THREE.MeshStandardMaterial({color:0xd4af37,metalness:.8,roughness:.3}),-9.5,1.25,42.08);
+  WALLS.push([-10.7,-8.3,42.1,43]);
+}
+// ---- hall of records (stats board on the living-room wall) ----
+const boardCv=document.createElement('canvas'); boardCv.width=680; boardCv.height=480;
+const boardTex=new THREE.CanvasTexture(boardCv); boardTex.colorSpace=THREE.SRGBColorSpace;
+function drawBoard(){
+  const g=boardCv.getContext('2d'), w=680, h=480;
+  const bg=g.createLinearGradient(0,0,0,h); bg.addColorStop(0,'#123a80'); bg.addColorStop(1,'#0a2150');
+  g.fillStyle=bg; g.fillRect(0,0,w,h);
+  g.strokeStyle='#d4af37'; g.lineWidth=8; g.strokeRect(10,10,w-20,h-20);
+  g.lineWidth=2; g.strokeRect(24,24,w-48,h-48);
+  g.fillStyle='#ffd77a'; g.textAlign='center'; g.textBaseline='middle';
+  g.font='bold 46px Vazirmatn,Tahoma,sans-serif'; g.fillText('تالار افتخارات',w/2,70);
+  g.fillStyle='#d4af37'; g.fillRect(70,105,w-140,3);
+  const rate=SAVE.games?Math.round(SAVE.wins*100/SAVE.games):0;
+  const rows=[['بازی‌های کامل‌شده',SAVE.games],['برد',SAVE.wins],['درصد برد',rate+'٪'],['کت (۷ بر صفر)',SAVE.kot],['حاکم‌کُشی',SAVE.hk]];
+  g.font='bold 36px Vazirmatn,Tahoma,sans-serif';
+  rows.forEach((r,i)=>{
+    const y=160+i*62;
+    g.textAlign='right'; g.fillStyle='#f4efe6'; g.fillText(r[0],w-60,y);
+    g.textAlign='left'; g.fillStyle='#ffd77a'; g.fillText(faDigits(r[1]),60,y);
+    g.fillStyle='rgba(212,175,55,.35)'; g.fillRect(60,y+30,w-120,1.5);
+  });
+  boardTex.needsUpdate=true;
+}
+{
+  const frame=new THREE.Mesh(new THREE.BoxGeometry(0.12,2.7,3.7),new THREE.MeshStandardMaterial({color:0x3a2616,roughness:.7}));
+  frame.position.set(-HW/2+0.22,2.0,HZ0+5.2); houseG.add(frame);
+  const bd=new THREE.Mesh(new THREE.PlaneGeometry(3.4,2.4),new THREE.MeshBasicMaterial({map:boardTex,color:0xe6e6e6}));
+  bd.rotation.y=Math.PI/2; bd.position.set(-HW/2+0.285,2.0,HZ0+5.2); houseG.add(bd);
+}
+drawBoard();
 // your chair at the table
 const chair0=new THREE.Group();
 {
@@ -1066,7 +1213,7 @@ function gamePose(){
 }
 // first-person player. yaw 0 looks toward -z (from the house toward the table)
 const EYE=2.0, WALK_SPEED=4.0;
-const P={x:0,z:HZ1-1.6,yaw:0,pitch:-0.04,bob:0,stepT:0,moving:0};
+const P={x:0,z:HZ0+5,yaw:0,pitch:-0.04,bob:0,stepT:0,moving:0};
 function walkPose(){
   const pos=new V3(P.x,EYE+Math.sin(P.bob)*0.035*P.moving,P.z);
   const quat=new Q4().setFromEuler(new THREE.Euler(P.pitch,P.yaw,0,'YXZ'));
@@ -1134,6 +1281,11 @@ function updateDoor(dt){
   if(want!==doorWant){ doorWant=want; Snd.door(); }
   doorOpen+=(doorWant-doorOpen)*Math.min(1,dt*4);
   doorPivot.rotation.y=doorOpen*1.75;
+  for(const d of innerDoors){
+    const want=Math.hypot(P.x-d.x,P.z-d.z)<2.3?1:0;
+    d.open+=(want-d.open)*Math.min(1,dt*5);
+    d.piv.rotation.y=-d.open*1.6;
+  }
 }
 
 // ---------- world flow ----------
@@ -1150,13 +1302,42 @@ function showHint(t,ms=0){
 }
 function hideHint(){ clearTimeout(hintTimer); $('hint').classList.remove('show'); }
 function setAct(on){ $('act').classList.toggle('show',on); }
+const TUT=[
+ {t:'هدف بازی',b:'حکم یک بازی ۴ نفره و دو تیمه است. شما و ساسان (روبه‌رویتان) هم‌تیم هستید. هر دست ۱۳ کارت دارد و تیمی که زودتر ۷ دست را ببرد، امتیاز آن دور را می‌گیرد. اولین تیمی که به ۷ امتیاز برسد برنده‌ی بازی است.'},
+ {t:'حاکم و حکم',b:'در شروع، کارت‌ها یکی‌یکی پخش می‌شوند و اولین کسی که آس بگیرد «حاکم» می‌شود. حاکم ۵ کارت اول را می‌بیند و یکی از ۴ خال را «حکم» اعلام می‌کند. حکم قوی‌ترین خال بازی است.'},
+ {t:'قانون بازی کردن',b:'• نفر اول هر دست یک کارت می‌اندازد؛ بقیه باید <b>هم‌خال</b> او بیندازند.<br>• اگر آن خال را نداری، هر کارتی می‌توانی بیندازی: حکم بزنی (می‌بُری) یا کارت دیگر.<br>• برنده‌ی هر دست: بزرگ‌ترین حکم، و اگر حکمی نبود بزرگ‌ترین کارتِ هم‌خالِ اول.<br>• کارتی که خال اول نیست و حکم هم نیست هرگز دست را نمی‌برد.'},
+ {t:'کارت‌ها را چطور بزنم؟',b:'وقتی نوبت شماست کارت‌ها بالا می‌آیند. یک بار روی کارت بزنید تا انتخاب شود (بالا می‌رود)، دوباره روی همان بزنید تا بازی شود. کارت‌هایی که مجاز نیستند کم‌رنگ می‌شوند. صفحه را بکشید تا دوربین بچرخد.'},
+ {t:'امتیازها',b:'• بردن دست: ۱ امتیاز<br>• <b>کت</b> (۷ بر صفر): ۲ امتیاز<br>• <b>حاکم‌کُشی</b> (تیم حاکم ببازد): ۱ امتیاز و حاکمیت به نفر بعدی می‌رسد<br>• حاکم‌کُشی با کت: ۳ امتیاز<br>هم‌تیمی‌ات را نبر؛ برد او برد توست!'},
+ {t:'سکه و جایزه',b:'با بردنِ هر بازی سکه می‌گیرید: آسان ${PAY.easy}، متوسط ${PAY.medium}، سخت ${PAY.hard} سکه. کت و حاکم‌کُشی پاداش اضافه دارند. سکه‌ها را برای خرید وسایل خانه نگه دارید. آمار شما روی تابلوی «تالار افتخارات» در خانه ثبت می‌شود.'}
+];
+async function showTutorial(){
+  let i=0;
+  while(true){
+    const p=TUT[i], last=i===TUT.length-1;
+    const body=p.b.replace(/\$\{PAY\.(\w+)\}/g,(m,k)=>faDigits(PAY[k]));
+    const btns=[{label:last?'متوجه شدم ✓':'بعدی ◀',value:'n',cls:'full'}];
+    if(i>0) btns.push({label:'▶ قبلی',value:'p',cls:'alt'});
+    if(!last) btns.push({label:'بستن',value:'x',cls:'alt'});
+    const r=await modal(`<h2>📖 ${p.t}</h2><div class="tut">${body}</div><div class="pg">${faDigits(i+1)} از ${faDigits(TUT.length)}</div>`,btns);
+    if(r==='x'||(r==='n'&&last)) break;
+    i+=(r==='p'?-1:1);
+  }
+  if(!SAVE.tut){ SAVE.tut=true; persist(); }
+}
 async function openLevelPanel(){
   world.state='panel'; joy.x=0; joy.y=0; setAct(false); hideHint();
-  const lv=await modal('<h2>سطح بازی را انتخاب کنید</h2><div class="small">بازی ۴ نفره؛ شما و ساسان هم‌تیم هستید</div>',[
-    {label:'🌱 آسان<br><small>حریف‌ها اشتباه زیاد می‌کنند</small>',value:'easy',cls:'full l1'},
-    {label:'⚔️ متوسط<br><small>حریف‌ها گاهی اشتباه می‌کنند</small>',value:'medium',cls:'full l2'},
-    {label:'👑 سخت<br><small>حریف‌ها کارت‌ها را به‌خاطر می‌سپارند</small>',value:'hard',cls:'full l3'},
-    {label:'بعداً',value:null,cls:'full alt'}]);
+  if(!SAVE.tut) await showTutorial();
+  let lv;
+  while(true){
+    lv=await modal('<h2>سطح بازی را انتخاب کنید</h2><div class="small">بازی ۴ نفره؛ شما و ساسان هم‌تیم هستید</div>',[
+      {label:`🌱 آسان<br><small>حریف‌ها اشتباه زیاد می‌کنند · جایزه ${faDigits(PAY.easy)} سکه</small>`,value:'easy',cls:'full l1'},
+      {label:`⚔️ متوسط<br><small>حریف‌ها گاهی اشتباه می‌کنند · جایزه ${faDigits(PAY.medium)} سکه</small>`,value:'medium',cls:'full l2'},
+      {label:`👑 سخت<br><small>حریف‌ها کارت‌ها را به‌خاطر می‌سپارند · جایزه ${faDigits(PAY.hard)} سکه</small>`,value:'hard',cls:'full l3'},
+      {label:'📖 آموزش بازی',value:'tut',cls:'full alt'},
+      {label:'بعداً',value:null,cls:'full alt'}]);
+    if(lv==='tut'){ await showTutorial(); continue; }
+    break;
+  }
   if(!lv){ world.state='walk'; world.armed=false; return; }
   SET.level=lv; saveSet();
   world.state='toChair'; beacon.visible=true;
@@ -1552,11 +1733,19 @@ async function playHand(){
   const out=handOutcome(S.hakem,S.tricks);
   S.scores[out.winner]+=out.points; updateHUD();
   const us=out.winner===0;
+  let gain=0;
+  SAVE.hands++;
+  if(us){
+    if(out.kot){ SAVE.kot++; gain+=Math.round(PAY[SET.level]*(out.hakemWon?0.5:1)); }
+    if(!out.hakemWon){ SAVE.hk++; if(!out.kot) gain+=Math.round(PAY[SET.level]*0.25); }
+  }
+  persist(); drawBoard();
   let title=us?'تیم شما این دست را برد':'تیم حریف این دست را برد';
   let notes=[];
   if(out.kot) notes.push(out.hakemWon?'کت! (۷ بر صفر) — ۲ امتیاز':'حاکم‌کُشی با کت! — ۳ امتیاز');
   else if(!out.hakemWon) notes.push('حاکم‌کُشی — حاکمیت جابه‌جا می‌شود');
   notes.push('امتیاز این دست: '+faDigits(out.points));
+  if(gain>0){ notes.push('<span class="gold">پاداش ویژه: +'+fmtNum(gain)+' سکه</span>'); addMoney(gain); }
   if(us) Snd.fanfare(); else Snd.lose();
   for(const s2 of [1,2,3]) if(s2%2===out.winner) botCheer(s2,2600);
   await modal(`<h2>${title}</h2><div>دست‌ها: ما ${faDigits(S.tricks[0])} — آن‌ها ${faDigits(S.tricks[1])}</div><div>${notes.join('<br>')}</div><div class="small">امتیاز کل: ما ${faDigits(S.scores[0])} — آن‌ها ${faDigits(S.scores[1])}</div>`,[{label:'ادامه',value:1}]);
@@ -1576,9 +1765,12 @@ async function gameSession(){
       await pickFirstHakem();
       while(S.scores[0]<7&&S.scores[1]<7) await playHand();
       const win=S.scores[0]>=7;
+      SAVE.games++; let pay=0;
+      if(win){ SAVE.wins++; pay=PAY[SET.level]; addMoney(pay); }
+      persist(); drawBoard();
       if(win) Snd.fanfare(); else Snd.lose();
       for(const s2 of [1,2,3]) if((s2%2===0)===win) botCheer(s2,4000);
-      const r=await modal(`<h2>${win?'تبریک! شما بردید 🎉':'این بار حریف برد'}</h2><div>نتیجه نهایی: ما ${faDigits(S.scores[0])} — آن‌ها ${faDigits(S.scores[1])}</div><div class="small">سطح: ${LEVELS[SET.level]}</div>`,[{label:'بازی دوباره',value:'again'},{label:'برخاستن از صندلی',value:'stand',cls:'alt'}]);
+      const r=await modal(`<h2>${win?'تبریک! شما بردید 🎉':'این بار حریف برد'}</h2><div>نتیجه نهایی: ما ${faDigits(S.scores[0])} — آن‌ها ${faDigits(S.scores[1])}</div><div class="small">سطح: ${LEVELS[SET.level]}</div>${win?'<div class="gold">جایزه‌ی برد: +'+fmtNum(pay)+' سکه</div>':''}`,[{label:'بازی دوباره',value:'again'},{label:'برخاستن از صندلی',value:'stand',cls:'alt'}]);
       if(r!=='again') break;
     }
   }catch(e){ if(e instanceof Abort) return; throw e; }
