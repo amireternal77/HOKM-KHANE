@@ -152,6 +152,23 @@ body:not(.walk) #hint,body:not(.walk) #act{display:none}
 .panel .gold{color:#ffd77a;font-weight:bold;font-size:18px}
 .panel .tut{text-align:right;font-size:15px;line-height:2}
 .panel .pg{font-size:12px;opacity:.7;margin-top:4px}
+#bagBtn{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 56px);z-index:12;width:40px;height:40px;border-radius:50%;border:2px solid #d4af37;background:rgba(11,34,80,.85);color:#ffd77a;font-size:20px;padding:0;line-height:1;display:none}
+#bagBtn i{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:11px;background:#d4af37;color:#1a1200;border-radius:9px;min-width:16px;height:16px;line-height:16px;font-weight:bold}
+body.walk #bagBtn{display:block}
+body.placing #bagBtn{display:none}
+#buy{position:fixed;left:50%;bottom:13vh;transform:translateX(-50%);z-index:7;display:none;min-width:200px;min-height:56px;padding:6px 24px;border-radius:18px;border:2px solid #ffd77a;background:linear-gradient(180deg,#22a0a0,#0f6068);color:#fff7dc;font-family:inherit;font-size:18px;font-weight:bold;line-height:1.5;box-shadow:0 0 0 3px #0b2250}
+#buy.show{display:block}
+#buy.dis{background:linear-gradient(180deg,#6b6f78,#43464d);border-color:#aaa;color:#ddd}
+body:not(.walk) #buy,body.placing #buy{display:none!important}
+#placeUI{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);z-index:8;display:none;gap:10px}
+body.placing #placeUI{display:flex}
+#placeUI button{width:64px;height:60px;border-radius:16px;border:2px solid #ffd77a;background:linear-gradient(180deg,#1f8a8a,#0f5f66);color:#fff7dc;font-size:26px;padding:0;font-family:inherit}
+#placeUI .ok{background:linear-gradient(180deg,#2fae5a,#17703a)}
+#placeUI .no{background:linear-gradient(180deg,#b23a3a,#6e1c1c)}
+.btns button.slot{min-height:112px;font-size:14px;line-height:1.5}
+.slot img{width:72px;height:72px;border-radius:10px;display:block;margin:0 auto 2px}
+.btns button.slot.empty{opacity:.45;border-style:dashed;background:rgba(255,255,255,.06)}
+.btns button.small{min-height:40px;font-size:14px}
 #exitBtn{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 56px);z-index:12;width:40px;height:40px;border-radius:50%;border:2px solid #d4af37;background:rgba(90,20,24,.88);color:#fff;font-size:19px;padding:0;line-height:1}
 body:not(.ingame) #exitBtn{display:none}
 #confirm{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);z-index:26;padding:16px}
@@ -218,6 +235,9 @@ body:not(.ingame) #exitBtn{display:none}
 <div id="joy"><div id="joyBase"><div id="joyKnob"></div></div></div>
 <div id="hint"></div>
 <button id="act">🪑 نشستن</button>
+<button id="buy"></button>
+<button id="bagBtn" title="کوله‌پشتی">🎒</button>
+<div id="placeUI"><button class="no" id="plNo">✕</button><button id="plL">⟲</button><button id="plR">⟳</button><button class="ok" id="plOk">✓</button></div>
 <div id="toast"></div>
 
 <script type="module">
@@ -369,9 +389,15 @@ const SPEED={slow:1.5,normal:1,fast:0.6};
 const saveSet=()=>{ try{localStorage.setItem('hokm_set',JSON.stringify(SET));}catch(_){} };
 // ---------- player record + money (saved on this phone) ----------
 const SAVE={money:0,games:0,wins:0,kot:0,hk:0,hands:0,tut:false};
+SAVE.pack=[]; SAVE.placed=[];
 try{ Object.assign(SAVE,JSON.parse(localStorage.getItem('hokm_save')||'{}')); }catch(_){}
+if(!Array.isArray(SAVE.pack)) SAVE.pack=[]; if(!Array.isArray(SAVE.placed)) SAVE.placed=[];
 const persist=()=>{ try{localStorage.setItem('hokm_save',JSON.stringify(SAVE));}catch(_){} };
 const PAY={easy:100,medium:250,hard:500};   // prize for winning a match (kot / hakem-kushi bonuses are fractions of it)
+// shop catalogue: price in coins, footprint [width, depth] in metres, h = height (for the price sign)
+const ITEMS={sofa:{name:'مبل',price:800,h:1.0},stove:{name:'اجاق گاز',price:1000,h:0.95},fridge:{name:'یخچال',price:1500,h:1.85},tub:{name:'وان حمام',price:1800,h:0.7},bed:{name:'تخت خواب',price:1200,h:1.1}};
+const FOOT={sofa:[2.2,0.95],stove:[0.7,0.7],fridge:[0.8,0.75],tub:[1.7,0.8],bed:[1.6,2.1]};
+SAVE.pack=SAVE.pack.filter(t=>ITEMS[t]).slice(0,4); SAVE.placed=SAVE.placed.filter(p=>p&&ITEMS[p.t]&&isFinite(p.x)&&isFinite(p.z)&&isFinite(p.a));
 const fmtNum=n=>faDigits(Math.round(n).toLocaleString('en-US').replace(/,/g,'٬'));
 function renderMoney(bump){
   const e=$('moneyN'); if(e) e.textContent=fmtNum(SAVE.money);
@@ -615,6 +641,8 @@ const HW=22, HD=15, HZ0=28, HH=3.8, DOOR_W=2.0, DOOR_H=2.7, HZC=HZ0+HD/2, HZ1=HZ
 function blockedZone(x,z){
   if(x>-(HW/2+4)&&x<(HW/2+4)&&z>HZ0-3&&z<HZ1+3) return true;
   if(Math.abs(x)<2.6&&z>3&&z<HZ0) return true;
+  if(x<-5&&x>-47&&Math.abs(z)<3.4) return true;     // path to Hakem Shop
+  if(x<-38&&x>-66&&Math.abs(z)<10) return true;     // shop yard
   return false;
 }
 function place(count,rmin,rmax,fn){
@@ -630,14 +658,14 @@ function place(count,rmin,rmax,fn){
 {
   const woodM=new THREE.MeshStandardMaterial({color:0x4b3322,roughness:1,flatShading:true});
   const leafM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95,flatShading:true});
-  const NP=190, NO=70;
+  const NP=300, NO=70;
   const trunkG=new THREE.CylinderGeometry(0.16,0.3,2.4,6).translate(0,1.2,0);
   const trunkP=new THREE.InstancedMesh(trunkG,woodM,NP+NO);
   const coneDefs=[[1.7,3.2,2.6],[1.3,2.7,4.1],[0.9,2.3,5.4]];
   const cones=coneDefs.map(([r,h,y])=>new THREE.InstancedMesh(new THREE.ConeGeometry(r,h,7).translate(0,y,0),leafM,NP));
   const oakA=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.8,1).translate(0,3.8,0),leafM,NO);
   const oakB=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.25,1).translate(1.1,3.2,0.6),leafM,NO);
-  place(NP,9.5,42,(i,x,z)=>{
+  place(NP,9.5,57,(i,x,z)=>{
     const s=rnd(0.9,1.9); TREES.push({x,z,r:0.3*s+0.15}); dummy.position.set(x,0,z); dummy.rotation.set(0,Math.random()*6.28,0); dummy.scale.set(s,s*rnd(.9,1.2),s); dummy.updateMatrix();
     trunkP.setMatrixAt(i,dummy.matrix); cones.forEach(c=>{ c.setMatrixAt(i,dummy.matrix); c.setColorAt(i,tmpC.setHSL(rnd(.29,.38),rnd(.4,.55),rnd(.14,.26))); });
   });
@@ -946,6 +974,194 @@ function drawBoard(){
   bd.rotation.y=Math.PI/2; bd.position.set(-HW/2+0.285,2.0,HZ0+5.2); houseG.add(bd);
 }
 drawBoard();
+// =====================================================================
+// furniture models (shared by the shop, the placement ghost and your home). local front = +z, origin = floor centre
+const gM=(c,r=.7,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+function makeFurniture(t){
+  const g=new THREE.Group();
+  const bx=(w,h,d,mat,x,y,z)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); g.add(m); return m; };
+  const cy=(r,h,mat,x,y,z,seg=14)=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),mat); m.position.set(x,y,z); g.add(m); return m; };
+  const wood=gM(0x4a2e1a,.8), gold=gM(0xd4af37,.3,.8), steel=gM(0xc4c9d0,.3,.8), white=gM(0xf2f2ee,.35), dark=gM(0x2c3138,.5);
+  if(t==='sofa'){
+    const teal=gM(0x1f8a8a,.85), dk=gM(0x17696e,.85);
+    for(const sx of [-1,1]) for(const sz of [-1,1]) cy(0.05,0.16,wood,sx*1.0,0.08,sz*0.38,8);
+    bx(2.2,0.3,0.95,dk,0,0.31,0);
+    for(const x of [-0.62,0,0.62]){ bx(0.62,0.18,0.72,teal,x,0.55,0.1); bx(0.62,0.42,0.16,teal,x,0.82,-0.22); }
+    bx(2.2,0.66,0.2,teal,0,0.65,-0.38).scale.set(1,1,1);
+    for(const sx of [-1,1]) bx(0.24,0.52,0.95,dk,sx*0.98,0.58,0);
+  } else if(t==='stove'){
+    bx(0.7,0.85,0.7,white,0,0.45,0); bx(0.7,0.04,0.7,dark,0,0.89,0);
+    for(const sx of [-1,1]) for(const sz of [-1,1]) cy(0.1,0.02,gM(0x111111,.6),sx*0.17,0.915,sz*0.17,16);
+    bx(0.58,0.4,0.03,dark,0,0.4,0.36); bx(0.44,0.22,0.01,gM(0x6aa9c9,.2,.4),0,0.4,0.38); bx(0.5,0.03,0.04,steel,0,0.66,0.4);
+    for(const x of [-0.24,-0.08,0.08,0.24]){ const k=cy(0.03,0.04,steel,x,0.77,0.36,10); k.rotation.x=Math.PI/2; }
+  } else if(t==='fridge'){
+    bx(0.8,1.8,0.75,white,0,0.92,0); bx(0.78,0.015,0.01,gM(0x888c92),0,1.22,0.38);
+    bx(0.03,0.35,0.04,steel,0.3,1.5,0.4); bx(0.03,0.6,0.04,steel,0.3,0.72,0.4);
+    for(const sx of [-1,1]) cy(0.04,0.04,dark,sx*0.33,0.02,0.28,8);
+  } else if(t==='tub'){
+    bx(1.7,0.55,0.8,white,0,0.28,0); bx(1.5,0.02,0.6,gM(0x8fd0e8,.15,.2),0,0.565,0);
+    for(const sx of [-1,1]) bx(0.1,0.1,0.8,white,sx*0.8,0.6,0);
+    for(const sz of [-1,1]) bx(1.5,0.1,0.1,white,0,0.6,sz*0.35);
+    for(const sx of [-1,1]) for(const sz of [-1,1]) cy(0.05,0.1,gold,sx*0.7,0.05,sz*0.3,8);
+    cy(0.025,0.3,steel,-0.55,0.75,-0.4,8); const sp=bx(0.04,0.04,0.2,steel,-0.55,0.9,-0.3);
+  } else if(t==='bed'){
+    const cream=gM(0xf3ead2,.9), blue=gM(0x1f4f9a,.85);
+    bx(1.6,0.3,2.1,wood,0,0.25,0); bx(1.5,0.2,1.95,cream,0,0.5,0.02);
+    bx(1.6,1.0,0.1,wood,0,0.7,-1.0); bx(1.6,0.45,0.08,wood,0,0.42,1.02);
+    for(const sx of [-1,1]) bx(0.6,0.12,0.35,white,sx*0.38,0.66,-0.75);
+    bx(1.52,0.08,1.1,blue,0,0.62,0.35); bx(1.52,0.085,0.06,gold,0,0.62,-0.2);
+  }
+  return g;
+}
+function aabbOf(x,z,a,t){
+  const [w,d]=FOOT[t], c=Math.abs(Math.cos(a)), sn=Math.abs(Math.sin(a));
+  const hx=(c*w+sn*d)/2, hz=(sn*w+c*d)/2;
+  return [x-hx,x+hx,z-hz,z+hz];
+}
+// ---- placed furniture in your home (saved) ----
+const PLACED_OBJ=[];
+function spawnPlaced(p){
+  const g=makeFurniture(p.t); g.position.set(p.x,0.03,p.z); g.rotation.y=p.a; houseG.add(g);
+  const col=aabbOf(p.x,p.z,p.a,p.t); WALLS.push(col);
+  PLACED_OBJ.push({g,col});
+}
+function removePlaced(i){
+  const o=PLACED_OBJ.splice(i,1)[0]; if(!o) return;
+  houseG.remove(o.g); const k=WALLS.indexOf(o.col); if(k>=0) WALLS.splice(k,1);
+}
+// where furniture may NOT stand (keeps doorways free): [minX,maxX,minZ,maxZ]
+const KEEPOUT=[[-1.4,1.4,HZ0,HZ0+2.4],...ROOMDOORS.map(d=>[d.x-1.0,d.x+1.0,ZP-1.2,ZP+1.2])];
+function canPlace(x,z,a,t){
+  const r=aabbOf(x,z,a,t);
+  if(r[0]<-HW/2+0.2||r[1]>HW/2-0.2||r[2]<HZ0+0.2||r[3]>HZ1-0.2) return false;
+  const hit=w=>r[0]<w[1]-0.01&&r[1]>w[0]+0.01&&r[2]<w[3]-0.01&&r[3]>w[2]+0.01;
+  for(const w of WALLS) if(hit(w)) return false;
+  for(const w of KEEPOUT) if(hit(w)) return false;
+  return true;
+}
+SAVE.placed.forEach(spawnPlaced);
+
+// =====================================================================
+// HAKEM SHOP (حاکم شاپ): 49 m from the table, west of it, reached by a path through the forest
+const SH={x0:-55,x1:-44,z0:-6,z1:6,H:3.8,doorW:2.4,doorH:2.7};
+const shopG=new THREE.Group(); scene.add(shopG);
+{
+  const T=0.3, H=SH.H, cx=(SH.x0+SH.x1)/2, W=SH.x1-SH.x0, D=SH.z1-SH.z0;
+  const defs=[
+    {cx:cx,cz:SH.z0,sx:W+T,sz:T,ix:0,iz:1},
+    {cx:cx,cz:SH.z1,sx:W+T,sz:T,ix:0,iz:-1},
+    {cx:SH.x0,cz:0,sx:T,sz:D+T,ix:1,iz:0},
+    {cx:SH.x1,cz:(SH.z0-0.15-SH.doorW/2)/2-0.0+ -0.0,sx:T,sz:0,ix:-1,iz:0}];
+  defs.pop();
+  const gz=SH.doorW/2;
+  defs.push({cx:SH.x1,cz:(SH.z0+(-gz))/2,sx:T,sz:(-gz)-SH.z0+T/2,ix:-1,iz:0});
+  defs.push({cx:SH.x1,cz:(SH.z1+gz)/2,sx:T,sz:SH.z1-gz+T/2,ix:-1,iz:0});
+  for(const w of defs){
+    const len=Math.max(w.sx,w.sz);
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w.sx,H,w.sz),brickMat(len/2.4,H/2.4)); m.position.set(w.cx,H/2,w.cz); shopG.add(m);
+    const sk=new THREE.Mesh(new THREE.BoxGeometry(w.ix?0.05:len,H,w.iz?0.05:len),plasterMat(len));
+    sk.position.set(w.cx+w.ix*0.178,H/2,w.cz+w.iz*0.178); shopG.add(sk);
+    WALLS.push([w.cx-w.sx/2,w.cx+w.sx/2,w.cz-w.sz/2,w.cz+w.sz/2]);
+  }
+  // lintel over the entrance + big sign
+  const lh=H-SH.doorH;
+  const l=new THREE.Mesh(new THREE.BoxGeometry(T,lh,SH.doorW),brickMat(1,0.5)); l.position.set(SH.x1,SH.doorH+lh/2,0); shopG.add(l);
+  const sg=canvasTex(512,128,(g,w,h)=>{
+    const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#14459a'); gr.addColorStop(1,'#0a2150'); g.fillStyle=gr; g.fillRect(0,0,w,h);
+    g.strokeStyle='#d4af37'; g.lineWidth=7; g.strokeRect(5,5,w-10,h-10);
+    g.fillStyle='#ffd77a'; g.textAlign='center'; g.textBaseline='middle'; g.font='bold 66px Vazirmatn,Tahoma,sans-serif'; g.fillText('حاکم شاپ',w/2,h/2+4);
+    g.font='bold 46px Arial,sans-serif'; g.fillText('♦',62,h/2+4); g.fillText('♦',w-62,h/2+4);
+  });
+  const sp=new THREE.Mesh(new THREE.PlaneGeometry(4.2,1.05),new THREE.MeshBasicMaterial({map:sg,color:0xeeeeee}));
+  sp.rotation.y=Math.PI/2; sp.position.set(SH.x1+0.17,3.25,0); shopG.add(sp);
+  // roof (ridge along z)
+  const RS=2.6, HR=W/2+0.5, ang=Math.atan2(RS,HR), len=Math.hypot(RS,HR);
+  const rt=canvasTex(128,128,(g,w,h)=>{
+    g.fillStyle='#2a6f86'; g.fillRect(0,0,w,h);
+    for(let y=0;y<h;y+=16){ g.fillStyle=(y/16)%2?'#337f98':'#215e72'; g.fillRect(0,y,w,14); }
+  },1); rt.repeat.set(5,5);
+  const roofM=new THREE.MeshStandardMaterial({map:rt,roughness:.85});
+  for(const sgn of [-1,1]){
+    const r=new THREE.Mesh(new THREE.BoxGeometry(len+0.2,0.18,D+1.2),roofM);
+    r.position.set(cx+sgn*HR/2,H+RS/2+0.05,0); r.rotation.z=-sgn*ang; shopG.add(r);
+  }
+  const cap=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.2,D+1.3),new THREE.MeshStandardMaterial({color:0xd4af37,roughness:.4,metalness:.5}));
+  cap.position.set(cx,H+RS+0.1,0); shopG.add(cap);
+  const tri=new THREE.Shape(); tri.moveTo(-HR,0); tri.lineTo(HR,0); tri.lineTo(0,RS); tri.closePath();
+  const triGeo=new THREE.ExtrudeGeometry(tri,{depth:0.3,bevelEnabled:false});
+  for(const pz of [SH.z0-0.15,SH.z1-0.15]){ const m=new THREE.Mesh(triGeo,brickMat(3,1)); m.position.set(cx,H,pz); shopG.add(m); }
+  // floor, ceiling, lamps, light
+  const pt=plankTex.clone(); pt.needsUpdate=true; pt.repeat.set(W/4,D/4);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:pt,roughness:.85}));
+  fl.rotation.x=-Math.PI/2; fl.position.set(cx,0.02,0); shopG.add(fl);
+  const ce=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({color:0x4a2e1a,roughness:.9}));
+  ce.rotation.x=Math.PI/2; ce.position.set(cx,H-0.01,0); shopG.add(ce);
+  const lampM=new THREE.MeshStandardMaterial({color:0xffe0a0,emissive:0xffb347,emissiveIntensity:2,roughness:.4});
+  const cordM=gM(0x2e1c10,.8);
+  for(const [lx,lz] of [[-52,-2.5],[-52,2.5],[-47,-2.5],[-47,2.5]]){
+    const cd=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.6,6),cordM); cd.position.set(lx,H-0.3,lz); shopG.add(cd);
+    const lp=new THREE.Mesh(new THREE.SphereGeometry(0.2,12,10),lampM); lp.position.set(lx,H-0.75,lz); shopG.add(lp);
+  }
+  for(const lx of [-51.5,-47.5]){ const L=new THREE.PointLight(0xffe2b0,22,14,2); L.position.set(lx,H-0.9,0); scene.add(L); }
+  // windows (glowing panels) on the long walls + door lanterns
+  const wm=new THREE.MeshStandardMaterial({color:0xffd58a,emissive:0xffb347,emissiveIntensity:1.4,roughness:.4}), fm=gM(0x3a2616,.8);
+  for(const wx of [-52,-47]) for(const wz of [SH.z0,SH.z1]){
+    const f=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.3,0.42),fm); f.position.set(wx,2.0,wz); shopG.add(f);
+    const w=new THREE.Mesh(new THREE.BoxGeometry(1.05,1.05,0.5),wm); w.position.set(wx,2.0,wz); shopG.add(w);
+  }
+  const lm=new THREE.MeshStandardMaterial({color:0xffc86a,emissive:0xffa23a,emissiveIntensity:2.2,roughness:.4});
+  for(const sz of [-1,1]){ const ln=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.36,0.22),lm); ln.position.set(SH.x1+0.35,2.0,sz*(SH.doorW/2+0.55)); shopG.add(ln); }
+  // stone step
+  const st=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.16,SH.doorW+1.4),gM(0x9a968c,1)); st.position.set(SH.x1+0.65,0.08,0); shopG.add(st);
+  // dirt path from the table clearing + lamp posts + signpost
+  const pTex=canvasTex(128,128,(g,w,h)=>{
+    g.fillStyle='#8f7348'; g.fillRect(0,0,w,h);
+    for(let i=0;i<1400;i++){ const v=Math.random(); g.fillStyle=v>.5?'rgba(190,160,110,.35)':'rgba(70,50,30,.3)'; g.fillRect(Math.random()*w,Math.random()*h,2,2); }
+  },1);
+  const plen=(SH.x1+0.7)-(-6.5)-0; const pl=Math.abs(-6.5-(SH.x1+0.7));
+  pTex.repeat.set(pl/2.4,1);
+  const pg=new THREE.PlaneGeometry(pl,2.4); pg.rotateX(-Math.PI/2);
+  const path=new THREE.Mesh(pg,new THREE.MeshStandardMaterial({map:pTex,roughness:1}));
+  path.position.set((-6.5+SH.x1+0.7)/2,0.009,0); path.receiveShadow=true; scene.add(path);
+  const yard=new THREE.Mesh(clearing.geometry,clearing.material); yard.rotation.x=-Math.PI/2; yard.position.set(-49.5,0.004,0); yard.scale.set(1.7,1.4,1); scene.add(yard);
+  const postM=gM(0x3a2616,.8), glowM=new THREE.MeshStandardMaterial({color:0xffc86a,emissive:0xffa23a,emissiveIntensity:2.2,roughness:.4});
+  [-13,-22,-31,-40].forEach((px,i)=>{
+    const z=(i%2?1:-1)*1.9;
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.07,1.9,8),postM); post.position.set(px,0.95,z); scene.add(post);
+    const lan=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.36,0.28),glowM); lan.position.set(px,2.05,z); scene.add(lan);
+    const cp=new THREE.Mesh(new THREE.ConeGeometry(0.24,0.18,4),postM); cp.position.set(px,2.32,z); cp.rotation.y=Math.PI/4; scene.add(cp);
+  });
+  const dir=canvasTex(384,160,(g,w,h)=>{
+    g.fillStyle='#6b4a2c'; g.fillRect(0,0,w,h); g.strokeStyle='#d4af37'; g.lineWidth=6; g.strokeRect(5,5,w-10,h-10);
+    g.fillStyle='#ffd77a'; g.textAlign='center'; g.textBaseline='middle';
+    g.font='bold 54px Arial,sans-serif'; g.fillText('⬆',w/2,42);
+    g.font='bold 40px Vazirmatn,Tahoma,sans-serif'; g.fillText('حاکم شاپ',w/2,96); g.font='bold 28px Vazirmatn,Tahoma,sans-serif'; g.fillText('۴۹ متر',w/2,134);
+  });
+  const sb=new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.62),new THREE.MeshBasicMaterial({map:dir,color:0xeeeeee})); sb.rotation.y=Math.PI/2; sb.position.set(-7.6,1.7,-2.2); scene.add(sb);
+  const sps=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.07,1.9,8),postM); sps.position.set(-7.72,0.95,-2.2); scene.add(sps);
+}
+// shop display: each model stands on the floor with a price sign above it
+const SHOP_ITEMS=[], shopSigns=[];
+{
+  const place=(t,x,z,a)=>{
+    const g=makeFurniture(t); g.position.set(x,0.03,z); g.rotation.y=a; shopG.add(g);
+    WALLS.push(aabbOf(x,z,a,t));
+    const it=ITEMS[t];
+    const cv=canvasTex(320,120,(c,w,h)=>{
+      c.fillStyle='rgba(10,30,70,.92)'; c.fillRect(0,0,w,h); c.strokeStyle='#d4af37'; c.lineWidth=5; c.strokeRect(3,3,w-6,h-6);
+      c.fillStyle='#f4efe6'; c.textAlign='center'; c.textBaseline='middle'; c.font='bold 40px Vazirmatn,Tahoma,sans-serif'; c.fillText(it.name,w/2,38);
+      c.fillStyle='#ffd77a'; c.font='bold 36px Vazirmatn,Tahoma,sans-serif'; c.fillText(fmtNum(it.price)+' سکه',w/2,86);
+    });
+    const sm=new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.56),new THREE.MeshBasicMaterial({map:cv,color:0xeeeeee,transparent:true}));
+    sm.position.set(x,it.h+0.6,z); shopG.add(sm); shopSigns.push({mesh:sm,x,z});
+    SHOP_ITEMS.push({t,x,z});
+  };
+  place('bed',-53.75,-3.0,Math.PI/2);
+  place('sofa',-54.3,3.2,Math.PI/2);
+  place('stove',-50.3,-5.45,0);
+  place('fridge',-48.0,-5.42,0);
+  place('tub',-49.5,5.4,Math.PI);
+}
 // your chair at the table
 const chair0=new THREE.Group();
 {
@@ -1238,7 +1454,7 @@ function stepTrans(dt){
 // colliders: [minX,maxX,minZ,maxZ]
 const CIRC=[{x:0,z:0,r:2.9},{x:SEAT_POS[1].x,z:SEAT_POS[1].z,r:0.95},{x:SEAT_POS[2].x,z:SEAT_POS[2].z,r:0.95},{x:SEAT_POS[3].x,z:SEAT_POS[3].z,r:0.95},{x:SEAT_POS[0].x,z:SEAT_POS[0].z,r:0.55}];
 for(let k=0;k<4;k++){ const a=Math.PI/4+k*Math.PI/2; CIRC.push({x:Math.cos(a)*5.4,z:Math.sin(a)*5.4,r:0.25}); }
-const PR=0.5, WORLD_R=48;
+const PR=0.5, WORLD_R=66;
 function circlePush(c){
   const dx=P.x-c.x, dz=P.z-c.z, R=c.r+PR, d2=dx*dx+dz*dz;
   if(d2<R*R&&d2>1e-8){ const d=Math.sqrt(d2), k=(R-d)/d; P.x+=dx*k; P.z+=dz*k; }
@@ -1374,6 +1590,122 @@ function updateWorldLogic(){
   }
 }
 $('act').onclick=()=>{ Snd.init(); Snd.click(); sit(); };
+
+// ---------- toast, shop buying, backpack, furniture placement ----------
+let toastT=null;
+function toast(t,ms=2400){ const e=$('toast'); e.textContent=t; e.style.display='block'; clearTimeout(toastT); toastT=setTimeout(()=>{ e.style.display='none'; },ms); }
+const bagBtn=$('bagBtn'), buyBtn=$('buy');
+function bagBadge(){ bagBtn.innerHTML='🎒'+(SAVE.pack.length?`<i>${faDigits(SAVE.pack.length)}</i>`:''); }
+bagBadge();
+const ICONS={};
+function iconURL(t){
+  if(ICONS[t]) return ICONS[t];
+  const cv=document.createElement('canvas'); cv.width=cv.height=128; const g=cv.getContext('2d');
+  const bg=g.createRadialGradient(64,64,8,64,64,86); bg.addColorStop(0,'#2a4f96'); bg.addColorStop(1,'#0c2257'); g.fillStyle=bg; g.fillRect(0,0,128,128);
+  g.lineJoin='round'; g.lineWidth=3; g.strokeStyle='#ffd77a';
+  const rr=(x,y,w,h,r,fill)=>{ g.beginPath(); if(g.roundRect) g.roundRect(x,y,w,h,r); else g.rect(x,y,w,h); g.fillStyle=fill; g.fill(); g.stroke(); };
+  const ci=(x,y,r,fill)=>{ g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fillStyle=fill; g.fill(); g.stroke(); };
+  if(t==='sofa'){ rr(20,34,88,40,12,'#1f8a8a'); rr(10,56,24,44,9,'#17696e'); rr(94,56,24,44,9,'#17696e'); rr(32,62,64,34,8,'#2aa5a5'); rr(22,100,8,12,2,'#6b4a2c'); rr(98,100,8,12,2,'#6b4a2c'); }
+  else if(t==='stove'){ rr(26,16,76,100,8,'#eceae4'); rr(26,16,76,38,8,'#3a3f46'); for(const [x,y] of [[48,30],[80,30],[48,44],[80,44]]) ci(x,y,7,'#111'); rr(34,70,60,40,6,'#2b3036'); rr(42,78,44,22,4,'#6aa9c9'); rr(40,62,48,5,2,'#c4c9d0'); }
+  else if(t==='fridge'){ rr(34,8,60,112,9,'#e9eef0'); g.beginPath(); g.moveTo(34,48); g.lineTo(94,48); g.stroke(); rr(80,18,6,22,3,'#9aa3ad'); rr(80,58,6,40,3,'#9aa3ad'); rr(40,118,8,6,2,'#2c3138'); rr(80,118,8,6,2,'#2c3138'); }
+  else if(t==='tub'){ rr(12,52,104,42,18,'#f2f2ee'); rr(22,58,84,20,10,'#8fd0e8'); ci(32,102,6,'#d4af37'); ci(96,102,6,'#d4af37'); rr(98,30,7,24,3,'#c4c9d0'); rr(88,30,16,6,3,'#c4c9d0'); }
+  else if(t==='bed'){ rr(12,22,104,34,6,'#6b4a2c'); rr(16,50,96,46,9,'#f3ead2'); rr(24,56,34,18,7,'#ffffff'); rr(70,56,34,18,7,'#ffffff'); rr(16,78,96,24,7,'#1f4f9a'); rr(16,100,8,14,2,'#6b4a2c'); rr(104,100,8,14,2,'#6b4a2c'); }
+  return ICONS[t]=cv.toDataURL('image/png');
+}
+// --- buying in the shop ---
+let shopNear=null, shopKey='';
+function updateShop(){
+  let best=null, bd=1e9;
+  if(mode==='walk'&&world.state==='walk'&&P.x<-43.4&&P.x>-56&&Math.abs(P.z)<7){
+    for(const it of SHOP_ITEMS){ const d=Math.hypot(P.x-it.x,P.z-it.z), R=Math.max(...FOOT[it.t])/2+1.5; if(d<R&&d<bd){ bd=d; best=it; } }
+  }
+  if(P.x<-38) for(const sg of shopSigns) sg.mesh.rotation.y=Math.atan2(P.x-sg.x,P.z-sg.z);
+  shopNear=best;
+  const key=best?best.t+'|'+SAVE.money+'|'+SAVE.pack.length:'';
+  if(key===shopKey) return; shopKey=key;
+  if(!best){ buyBtn.classList.remove('show'); return; }
+  const it=ITEMS[best.t], full=SAVE.pack.length>=4, poor=SAVE.money<it.price;
+  buyBtn.classList.add('show'); buyBtn.classList.toggle('dis',full||poor);
+  buyBtn.innerHTML=`${it.name}<br>`+(full?'کوله‌پشتی پر است':poor?`قیمت ${fmtNum(it.price)} سکه — سکه‌ی کافی ندارید`:`🛒 خرید · ${fmtNum(it.price)} سکه`);
+}
+buyBtn.onclick=()=>{
+  Snd.init(); const b=shopNear; if(!b) return; const it=ITEMS[b.t];
+  if(SAVE.pack.length>=4){ toast('کوله‌پشتی پر است (۴ جا)؛ اول یک وسیله را در خانه بچینید'); return; }
+  if(SAVE.money<it.price){ toast('سکه‌ی کافی ندارید؛ بازی ببرید و سکه جمع کنید'); return; }
+  Snd.click(); addMoney(-it.price); SAVE.pack.push(b.t); persist(); bagBadge(); shopKey='';
+  toast(`✓ ${it.name} خریداری شد و در کوله‌پشتی است 🎒`);
+};
+// --- placement ---
+const PL={on:false,i:-1,t:null,a:0,x:0,z:0,ok:false,G:null};
+const PL_MAT=new THREE.MeshBasicMaterial({color:0x44ff88,transparent:true,opacity:.5,depthWrite:false});
+const PL_FLOOR=new THREE.MeshBasicMaterial({color:0x44ff88,transparent:true,opacity:.45,depthWrite:false,side:THREE.DoubleSide});
+const inHouse=()=>P.x>-HW/2&&P.x<HW/2&&P.z>HZ0&&P.z<HZ1;
+function startPlacement(i){
+  const t=SAVE.pack[i]; if(!t) return;
+  PL.on=true; PL.i=i; PL.t=t; PL.a=Math.round(P.yaw/(Math.PI/2))*(Math.PI/2);
+  const G=new THREE.Group(), f=makeFurniture(t); f.traverse(o=>{ if(o.isMesh) o.material=PL_MAT; }); G.add(f);
+  const [w,d]=FOOT[t];
+  const fp=new THREE.Mesh(new THREE.PlaneGeometry(w,d),PL_FLOOR); fp.rotation.x=-Math.PI/2; fp.position.y=0.03; G.add(fp);
+  const ar=new THREE.Mesh(new THREE.ConeGeometry(0.16,0.4,3),PL_FLOOR); ar.rotation.x=Math.PI/2; ar.position.set(0,0.06,d/2+0.35); G.add(ar);
+  scene.add(G); PL.G=G; world.state='place';
+  document.body.classList.add('placing');
+  showHint('با راه رفتن جای وسیله را مشخص کنید · سبز = مجاز، قرمز = غیرمجاز · پیکان، جلوی وسیله است');
+}
+function endPlacement(){
+  if(PL.G){ scene.remove(PL.G); PL.G=null; }
+  PL.on=false; document.body.classList.remove('placing'); hideHint();
+  if(world.state==='place') world.state='walk';
+}
+function updatePlace(){
+  if(!PL.on) return;
+  const [w,d]=FOOT[PL.t], R=Math.hypot(w,d)/2+0.9;
+  PL.x=Math.round((P.x-Math.sin(P.yaw)*R)*20)/20; PL.z=Math.round((P.z-Math.cos(P.yaw)*R)*20)/20;
+  PL.ok=canPlace(PL.x,PL.z,PL.a,PL.t);
+  const c=PL.ok?0x44ff88:0xff4466; PL_MAT.color.setHex(c); PL_FLOOR.color.setHex(c);
+  PL.G.position.set(PL.x,0.03,PL.z); PL.G.rotation.y=PL.a;
+}
+$('plL').onclick=()=>{ Snd.click(); PL.a-=Math.PI/12; };
+$('plR').onclick=()=>{ Snd.click(); PL.a+=Math.PI/12; };
+$('plNo').onclick=()=>{ Snd.click(); endPlacement(); toast('چیدن لغو شد؛ وسیله در کوله‌پشتی ماند'); };
+$('plOk').onclick=()=>{
+  if(!PL.on) return;
+  if(!PL.ok){ toast('اینجا جا نیست یا راه را می‌بندد'); return; }
+  Snd.click();
+  const d={t:PL.t,x:PL.x,z:PL.z,a:PL.a};
+  SAVE.pack.splice(PL.i,1); SAVE.placed.push(d); spawnPlaced(d); persist(); bagBadge(); endPlacement();
+  toast('✓ وسیله چیده شد');
+};
+// --- backpack ---
+async function openBag(){
+  if(mode!=='walk'||world.state!=='walk') return;
+  world.state='panel'; joy.x=0; joy.y=0; setAct(false);
+  let start=-1;
+  while(true){
+    const btns=[];
+    for(let i=0;i<4;i++){
+      const t=SAVE.pack[i];
+      btns.push(t?{label:`<img src="${iconURL(t)}" alt="">${ITEMS[t].name}`,value:'u'+i,cls:'slot'}:{label:'<br>خالی',value:'e',cls:'slot empty'});
+    }
+    SAVE.placed.forEach((p,i)=>btns.push({label:`⬆ برداشتن ${ITEMS[p.t].name} از خانه`,value:'p'+i,cls:'full alt small'}));
+    btns.push({label:'بستن',value:null,cls:'full alt'});
+    const r=await modal(`<h2>🎒 کوله‌پشتی (${faDigits(SAVE.pack.length)}/۴)</h2><div class="small">روی یک وسیله بزنید تا در خانه بچینید</div>`,btns);
+    if(r==null) break;
+    if(r==='e') continue;
+    if(r[0]==='u'){
+      if(!inHouse()){ toast('برای چیدن وسیله باید داخل خانه باشید'); continue; }
+      start=+r.slice(1); break;
+    }
+    if(r[0]==='p'){
+      const i=+r.slice(1), p=SAVE.placed[i];
+      if(!p) continue;
+      if(SAVE.pack.length>=4){ toast('کوله‌پشتی پر است'); continue; }
+      removePlaced(i); SAVE.placed.splice(i,1); SAVE.pack.push(p.t); persist(); bagBadge();
+    }
+  }
+  world.state='walk';
+  if(start>=0) startPlacement(start);
+}
+bagBtn.onclick=()=>{ Snd.init(); Snd.click(); openBag(); };
 
 // ---------- tweens ----------
 const tweens=[];
@@ -1879,6 +2211,7 @@ function frame(now){
     const wp=walkPose(); camera.position.copy(wp.pos); camera.quaternion.copy(wp.quat); camera.updateMatrixWorld(true);
   } else if(mode==='trans'){ stepTrans(dt); }
   updateDoor(dt);
+  updateShop(); updatePlace();
   if(beacon.visible){ ringM.scale.setScalar(1+Math.sin(T*3)*0.06); arrow.position.y=2.3+Math.sin(T*3)*0.12; arrow.rotation.y=T*1.5; beam.material.opacity=0.13+Math.sin(T*3)*0.04; }
   updateTweens(dt);
   animateBusts(T,dt);
