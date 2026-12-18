@@ -1,7 +1,7 @@
 // Service worker for the Hokm PWA.
 // - index.html / manifest: network first (you always get the newest version when online), cache as fallback offline
 // - icons, three.module.js (local or CDN copy): cache first
-const VER = 'hokm-v5';
+const VER = 'hokm-v6';
 const CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './three.module.js'];
 

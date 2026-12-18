@@ -388,18 +388,23 @@ let muted=!!SET.mute;
 const SPEED={slow:1.5,normal:1,fast:0.6};
 const saveSet=()=>{ try{localStorage.setItem('hokm_set',JSON.stringify(SET));}catch(_){} };
 // ---------- player record + money (saved on this phone) ----------
-const SAVE={money:0,games:0,wins:0,kot:0,hk:0,hands:0,tut:false};
+const SAVE={money:0,games:0,wins:0,kot:0,hk:0,hands:0,tut:false,name:''};
 SAVE.pack=[]; SAVE.placed=[];
 try{ Object.assign(SAVE,JSON.parse(localStorage.getItem('hokm_save')||'{}')); }catch(_){}
 if(!Array.isArray(SAVE.pack)) SAVE.pack=[]; if(!Array.isArray(SAVE.placed)) SAVE.placed=[];
 const persist=()=>{ try{localStorage.setItem('hokm_save',JSON.stringify(SAVE));}catch(_){} };
 const PAY={easy:100,medium:250,hard:500};
+const ONLINE_URL='wss://YOUR-SERVER.example.com';   // <- address of your Hokm server (see server/README)
+const onlineReady=()=>!ONLINE_URL.includes('YOUR-SERVER');
+let ONLINE=false;
+const lvlNow=()=>ONLINE?'medium':SET.level;
 const SPEED_K=0.5;  // speed mode pays this fraction of the classic prize
 const payOf=lv=>Math.round(PAY[lv]*(SET.mode==='speed'?SPEED_K:1));   // prize for winning a match (kot / hakem-kushi bonuses are fractions of it)
 // shop catalogue: price in coins, footprint [width, depth] in metres, h = height (for the price sign)
 const ITEMS={sofa:{name:'مبل',price:800,h:1.0},stove:{name:'اجاق گاز',price:1000,h:0.95},fridge:{name:'یخچال',price:1500,h:1.85},tub:{name:'وان حمام',price:1800,h:0.7},bed:{name:'تخت خواب',price:1200,h:1.1}};
 const FOOT={sofa:[2.2,0.95],stove:[0.7,0.7],fridge:[0.8,0.75],tub:[1.7,0.8],bed:[1.6,2.1]};
 SAVE.pack=SAVE.pack.filter(t=>ITEMS[t]).slice(0,4); SAVE.placed=SAVE.placed.filter(p=>p&&ITEMS[p.t]&&isFinite(p.x)&&isFinite(p.z)&&isFinite(p.a));
+if(!SAVE.name){ SAVE.name='بازیکن '+faDigits(1000+Math.floor(Math.random()*9000)); persist(); }
 const fmtNum=n=>faDigits(Math.round(n).toLocaleString('en-US').replace(/,/g,'٬'));
 function renderMoney(bump){
   const e=$('moneyN'); if(e) e.textContent=fmtNum(SAVE.money);
@@ -1330,12 +1335,19 @@ for(const c of ALL){
   const front=new THREE.Mesh(cardGeo,c.faceMat); front.position.z=0.0055;
   const back=new THREE.Mesh(cardGeo,backMat); back.position.z=-0.0055; back.rotation.y=Math.PI;
   g.add(core,front,back);
-  g.userData.card=c; c.mesh=g; c.core=core; c.yawNoise=0;
+  g.userData.card=c; c.mesh=g; c.core=core; c.front=front; c.yawNoise=0;
   cardGroup.add(g);
 }
 const deckBox=new THREE.Mesh(new THREE.BoxGeometry(CW+0.02,0.25,CH+0.02),coreMat);
 deckBox.position.set(DECK.x,TABLE_Y+0.125,DECK.z); deckBox.castShadow=true; scene.add(deckBox);
 let deckShake=0;
+function byId(id){ return ALL.find(c=>c.id===id); }
+function swapIdentity(a,b){
+  if(a===b) return;
+  for(const k of ['id','suit','rank','faceMat']){ const t=a[k]; a[k]=b[k]; b[k]=t; }
+  a.front.material=a.faceMat; b.front.material=b.faceMat;
+}
+function assignIdentity(rec,id){ const o=byId(id); if(o&&o!==rec) swapIdentity(rec,o); }
 await stage(82,'آماده‌کردن ورق‌ها…');
 
 // ---------- busts (with animated arms) ----------
@@ -1567,14 +1579,18 @@ async function openLevelPanel(){
       {label:`🌱 آسان<br><small>حریف‌ها اشتباه زیاد می‌کنند · جایزه ${faDigits(payOf('easy'))} سکه</small>`,value:'easy',cls:'full l1'},
       {label:`⚔️ متوسط<br><small>حریف‌ها گاهی اشتباه می‌کنند · جایزه ${faDigits(payOf('medium'))} سکه</small>`,value:'medium',cls:'full l2'},
       {label:`👑 سخت<br><small>حریف‌ها کارت‌ها را به‌خاطر می‌سپارند · جایزه ${faDigits(payOf('hard'))} سکه</small>`,value:'hard',cls:'full l3'},
+      {label:'🌐 بازی آنلاین<br><small>با بازیکن واقعی · اگر کسی پیدا نشد، ربات</small>',value:'online',cls:'full l2'},
       {label:'📖 آموزش بازی',value:'tut',cls:'full alt'},
       {label:'بعداً',value:null,cls:'full alt'}]);
     if(lv==='tut'){ await showTutorial(); continue; }
+    if(lv==='online'&&!onlineReady()){ toast('سرور بازی آنلاین هنوز تنظیم نشده است'); continue; }
     if(lv==='mode'){ SET.mode=SET.mode==='speed'?'classic':'speed'; saveSet(); continue; }
     break;
   }
   if(!lv){ world.state='walk'; world.armed=false; return; }
-  SET.level=lv; saveSet();
+  ONLINE=lv==='online';
+  if(!ONLINE){ SET.level=lv; }
+  saveSet();
   world.state='toChair'; beacon.visible=true;
   showHint('به سمت صندلی خود (نشانه‌ی طلایی) بروید');
 }
@@ -1994,10 +2010,11 @@ async function collectTrick(w){
   const ps=S.trick.map(({card},i)=>animateCard(card,new V3(d.x*4.8,TABLE_Y+0.3,d.z*4.8),card.mesh.quaternion.clone(),0.5,0.5,i*0.05,0.4).then(()=>{ card.mesh.visible=false; }));
   await Promise.all(ps);
 }
-async function pickFirstHakem(){
+async function pickFirstHakem(fixed){
   say('تعیین حاکم: پخش کارت تا اولین آس…');
   resetDeck(); await sleep(500);
-  const deck=shuffle(ALL.slice()); const cnt=[0,0,0,0]; let seat=0;
+  const deck=shuffle(ALL.slice()); if(fixed) fixed.ids.forEach((id,i)=>assignIdentity(deck[i],id));
+  const cnt=[0,0,0,0]; let seat=fixed?fixed.start:0;
   while(deck.length){
     const c=deck.shift(); const j=cnt[seat]++;
     c.yawNoise=(Math.random()-0.5)*0.2;
@@ -2081,14 +2098,17 @@ async function playHand(){
     await collectTrick(w);
     leader=w;
   }
+  await handResult(0);
+}
+async function handResult(autoMs){
   const out=handOutcome(S.hakem,S.tricks);
   S.scores[out.winner]+=(SET.mode==='speed'?1:out.points); updateHUD();
   const us=out.winner===0;
   let gain=0;
   SAVE.hands++;
   if(us){
-    if(out.kot){ SAVE.kot++; gain+=Math.round(payOf(SET.level)*(out.hakemWon?0.5:1)); }
-    if(!out.hakemWon){ SAVE.hk++; if(!out.kot) gain+=Math.round(payOf(SET.level)*0.25); }
+    if(out.kot){ SAVE.kot++; gain+=Math.round(payOf(lvlNow())*(out.hakemWon?0.5:1)); }
+    if(!out.hakemWon){ SAVE.hk++; if(!out.kot) gain+=Math.round(payOf(lvlNow())*0.25); }
   }
   persist(); drawBoard();
   let title=us?'تیم شما این دست را برد':'تیم حریف این دست را برد';
@@ -2099,16 +2119,201 @@ async function playHand(){
   if(gain>0){ notes.push('<span class="gold">پاداش ویژه: +'+fmtNum(gain)+' سکه</span>'); addMoney(gain); }
   if(us) Snd.fanfare(); else Snd.lose();
   for(const s2 of [1,2,3]) if(s2%2===out.winner) botCheer(s2,2600);
-  await modal(`<h2>${title}</h2><div>دست‌ها: ما ${faDigits(S.tricks[0])} — آن‌ها ${faDigits(S.tricks[1])}</div><div>${notes.join('<br>')}</div><div class="small">امتیاز کل: ما ${faDigits(S.scores[0])} — آن‌ها ${faDigits(S.scores[1])}</div>`,[{label:'ادامه',value:1}]);
+  const mp=modal(`<h2>${title}</h2><div>دست‌ها: ما ${faDigits(S.tricks[0])} — آن‌ها ${faDigits(S.tricks[1])}</div><div>${notes.join('<br>')}</div><div class="small">امتیاز کل: ما ${faDigits(S.scores[0])} — آن‌ها ${faDigits(S.scores[1])}</div>`,[{label:'ادامه',value:1}]);
+  if(autoMs) setTimeout(()=>{ const o=$('modal'), b=o.querySelector('.btns button'); if(b&&o.className) b.click(); },autoMs);
+  await mp;
   S.hakem=out.newHakem;
   S.hands=[[],[],[],[]]; S.trick=[]; S.trump=-1; updateHUD();
   say('جمع‌کردن کارت‌ها…');
   await returnAllToDeck();
 }
+// ---------- online play ----------
+const NET={ws:null,q:[],waiters:[],me:0,start:null,cancelled:false,fillAt:0,qn:1};
+const rel=a=>(a-NET.me+4)%4;
+function netOpen(){
+  return new Promise((res,rej)=>{
+    let ws; try{ ws=new WebSocket(ONLINE_URL); }catch(e){ return rej(e); }
+    const to=setTimeout(()=>{ try{ws.close();}catch(_){} rej(new Error('timeout')); },45000);
+    ws.onopen=()=>{ clearTimeout(to); NET.ws=ws; NET.q=[]; NET.waiters=[]; res(); };
+    ws.onerror=()=>{ clearTimeout(to); rej(new Error('connect')); };
+    ws.onmessage=e=>{
+      let m; try{ m=JSON.parse(e.data); }catch(_){ return; }
+      if(m.t==='hello') return;
+      if(m.t==='queue'){ NET.qn=m.n; NET.fillAt=Date.now()+m.fillIn; return; }
+      NET.q.push(m); netPump();
+    };
+    ws.onclose=()=>{ if(NET.ws===ws){ NET.q.push({t:'closed'}); netPump(); } };
+  });
+}
+function netPump(){
+  while(NET.waiters.length&&NET.q.length){
+    const w=NET.waiters.shift(), m=w.peek?NET.q[0]:NET.q.shift();
+    if(m.t==='closed') w.rej(new Error('closed')); else w.res(m);
+  }
+}
+function netGet(peek){ return new Promise((res,rej)=>{ NET.waiters.push({res,rej,peek}); netPump(); }); }
+const netNext=()=>netGet(false);
+function netSend(o){ try{ if(NET.ws&&NET.ws.readyState===1) NET.ws.send(JSON.stringify(o)); }catch(_){} }
+function netClose(){
+  const ws=NET.ws; NET.ws=null; NET.q=[];
+  NET.waiters.splice(0).forEach(w=>w.rej(new Abort('net')));
+  try{ if(ws) ws.close(); }catch(_){}
+}
+async function netSearch(){
+  const o=$('modal'); let tick=null;
+  const clearUI=()=>{ clearInterval(tick); o.className=''; o.innerHTML=''; };
+  const box=(h,body,cancel)=>{ o.className='show'; o.innerHTML=`<div class="panel"><h2>${h}</h2><div id="srchTxt">${body}</div><div class="btns">${cancel?'<button id="srchCancel" class="alt">لغو</button>':''}</div></div>`; };
+  NET.cancelled=false;
+  box('🌐 اتصال به سرور…','ممکن است تا یک دقیقه طول بکشد',false);
+  try{ await netOpen(); }
+  catch(e){
+    clearUI();
+    await modal('<h2>اتصال برقرار نشد</h2><div class="small">اینترنت خود را بررسی کنید یا کمی بعد دوباره امتحان کنید.</div>',[{label:'باشه',value:1}]);
+    return false;
+  }
+  netSend({t:'queue',name:SAVE.name,mode:SET.mode});
+  NET.fillAt=Date.now()+120000; NET.qn=1;
+  box('🌐 جست‌وجوی حریف…','',true);
+  const upd=()=>{
+    const left=Math.max(0,Math.ceil((NET.fillAt-Date.now())/1000));
+    const el=$('srchTxt'); if(el) el.innerHTML=`بازیکنان آماده: <b>${faDigits(NET.qn)}</b> از ۴<br><span class="small">اگر تا ${faDigits(Math.floor(left/60))}:${faDigits(String(left%60).padStart(2,'0'))} دیگر پر نشود، جاهای خالی با ربات پر می‌شود</span>`;
+  };
+  upd(); tick=setInterval(upd,500);
+  $('srchCancel').onclick=()=>{ NET.cancelled=true; netSend({t:'cancel'}); netClose(); };
+  let st;
+  try{ st=await netNext(); }
+  catch(e){
+    clearUI();
+    if(NET.cancelled) return false;
+    if(e instanceof Abort) throw e;
+    await modal('<h2>ارتباط قطع شد</h2>',[{label:'باشه',value:1}]);
+    return false;
+  }
+  clearUI();
+  if(st.t!=='start') return false;
+  NET.start=st; return true;
+}
+async function onlineHand(){
+  const hm=await netNext();                       // {t:'hand', hakem, mine}
+  S.hands=[[],[],[],[]]; S.tricks=[0,0]; S.trick=[]; S.played=new Set(); S.trump=-1; S.selected=null; S.turn=-1; S.handUp=true;
+  S.hakem=rel(hm.hakem); updateHUD();
+  resetDeck(); await sleep(400);
+  say('بر زدن کارت‌ها…'); Snd.shuffle(); deckShake=1.1;
+  await sleep(1200);
+  S.deck=shuffle(ALL.slice());
+  const h=S.hakem;
+  // who gets which position of the deck; give the positions that come to me the real identities
+  const plan=[]; for(let i=0;i<5;i++) plan.push(h);
+  { const need=[13,13,13,13]; need[h]=8; let sd=h; while(need.some(n=>n>0)){ if(need[sd]>0){ plan.push(sd); need[sd]--; } sd=(sd+1)%4; } }
+  { let k=0; plan.forEach((sd,i)=>{ if(sd===0) assignIdentity(S.deck[i],hm.mine[k++]); }); }
+  const first=S.deck.splice(0,5);
+  first.forEach((c,i)=>{ c.dealDelay=i*0.12; });
+  S.hands[h].push(...first);
+  if(h===0) sortHuman();
+  say(h===0?'۵ کارت اول به شما داده شد':'۵ کارت اول به '+NAMES[h]+' داده شد');
+  layoutAll(true); updateLabelText(); dealSounds(5,700);
+  await sleep(1300);
+  if(h===0){ await netNext(); const t=await chooseTrumpHuman(); netSend({t:'trump',suit:t}); }
+  else { say(NAMES[h]+' در حال انتخاب حکم است…'); await sleep(1600); }
+  const tm=await netNext();                       // {t:'trump', suit}
+  S.trump=tm.suit; updateHUD();
+  say('حکم: '+SUIT_NAME[S.trump]); await sleep(800);
+  const need=[13,13,13,13]; need[h]=8;
+  let seat=h, k=0;
+  while(need.some(n=>n>0)){
+    if(need[seat]>0){ const c=S.deck.shift(); c.dealDelay=k*0.035; k++; S.hands[seat].push(c); need[seat]--; }
+    seat=(seat+1)%4;
+  }
+  sortHuman();
+  say('پخش کارت‌ها…');
+  layoutAll(true); updateLabelText(); dealSounds(16,1700);
+  await sleep(2400);
+  deckBox.visible=false;
+  while(S.tricks[0]<7&&S.tricks[1]<7){
+    S.trick=[];
+    for(let i=0;i<4;i++){
+      const tn=await netNext();                   // {t:'turn', seat}
+      const seat2=rel(tn.seat); S.turn=seat2;
+      let card;
+      if(seat2===0){
+        const pickP=humanPick(), msgP=netNext();
+        const r=await Promise.race([pickP.then(c=>({c})),msgP.then(m=>({m}))]);
+        if(r.c){ netSend({t:'play',id:r.c.id}); card=r.c; await playToTable(0,card); await msgP; }
+        else { S.humanResolve=null; S.selected=null; S.handUp=false; applyDim(); layoutAll(true); card=byId(r.m.id); await playToTable(0,card); }
+      } else {
+        if(S.handUp){ S.handUp=false; layoutAll(true); }
+        say('نوبت '+NAMES[seat2]);
+        const m=await netNext();                  // {t:'played', seat, id}
+        card=S.hands[seat2][0]; assignIdentity(card,m.id);
+        await playToTable(seat2,card);
+      }
+    }
+    S.turn=-1;
+    await netNext();                              // {t:'trickWin'}
+    await sleep(800);
+    const w=trickWinner(S.trick,S.trump);
+    S.tricks[w%2]++; updateHUD();
+    say(w===0?'شما دست را بردید':NAMES[w]+' دست را برد');
+    if(w%2===0) Snd.trickWin(); else Snd.trickLose();
+    for(const s2 of [1,2,3]) if(s2%2===w%2) botCheer(s2,1300);
+    await sleep(600);
+    await collectTrick(w);
+  }
+  await netNext();                                // {t:'handEnd'}
+  await handResult(4500);
+}
+async function onlineSession(){
+  const names0=NAMES.slice();
+  try{
+    while(true){
+      if(!(await netSearch())) return;
+      const st=NET.start; NET.me=st.seat;
+      for(let r=0;r<4;r++) NAMES[r]=r===0?'شما':st.names[(r+st.seat)%4];
+      S.scores=[0,0]; S.tricks=[0,0]; S.trump=-1; S.trick=[]; S.hands=[[],[],[],[]]; S.turn=-1;
+      SET.mode=st.mode===('speed')?'speed':'classic';
+      $('modeTxt').textContent=(SET.mode==='speed'?'⚡ سرعتی':'♠ کلاسیک')+' · 🌐 آنلاین';
+      updateHUD(); updateLabelText();
+      say('حریف‌ها: '+NAMES[1]+' و '+NAMES[3]+' — هم‌تیمی شما: '+NAMES[2]);
+      const fm=await netNext();                   // {t:'first', ids, hakem}
+      await pickFirstHakem({ids:fm.ids,start:rel(0)});
+      let end;
+      while(true){
+        const pk=await netGet(true);
+        if(pk.t==='matchEnd'){ end=await netNext(); break; }
+        await onlineHand();
+      }
+      const win=end.winner===NET.me%2;
+      SAVE.games++; let pay=0;
+      if(win){ SAVE.wins++; pay=payOf('medium'); addMoney(pay); }
+      persist(); drawBoard();
+      if(win) Snd.fanfare(); else Snd.lose();
+      for(const s2 of [1,2,3]) if((s2%2===0)===win) botCheer(s2,4000);
+      netClose();
+      const r=await modal(`<h2>${win?'تبریک! شما بردید 🎉':'این بار حریف برد'}</h2><div>نتیجه نهایی: ما ${faDigits(S.scores[0])} — آن‌ها ${faDigits(S.scores[1])}</div>${win?'<div class="gold">جایزه‌ی برد: +'+fmtNum(pay)+' سکه</div>':''}`,[{label:'🌐 بازی آنلاین جدید',value:'again'},{label:'برخاستن از صندلی',value:'stand',cls:'alt'}]);
+      if(r!=='again') return;
+    }
+  }catch(e){
+    if(e instanceof Abort) throw e;
+    if(e&&e.message==='closed'){
+      const o=$('modal'); o.className=''; o.innerHTML='';
+      await modal('<h2>ارتباط با سرور قطع شد</h2><div class="small">این بازی بی‌نتیجه تمام شد.</div>',[{label:'باشه',value:1}]);
+      return;
+    }
+    throw e;
+  }finally{
+    for(let r=0;r<4;r++) NAMES[r]=names0[r];
+    netClose(); $('modeTxt').textContent=''; updateHUD();
+  }
+}
 // ---------- game session (once seated you cannot leave until the match ends) ----------
 async function gameSession(){
   session.abort=false;
   const myId=++session.id;
+  if(ONLINE){
+    try{ await onlineSession(); }catch(e){ if(e instanceof Abort) return; console.error(e); }
+    if(session.abort||session.id!==myId) return;
+    say(''); resetDeck(); standUp(); return;
+  }
   try{
     while(true){
       S.scores=[0,0]; S.tricks=[0,0]; S.trump=-1; S.trick=[]; S.hands=[[],[],[],[]]; S.turn=-1;
@@ -2136,6 +2341,7 @@ async function gameSession(){
 function abortGame(){
   if(mode!=='game') return;
   session.abort=true; session.id++;
+  if(ONLINE) netClose();
   tweens.length=0;
   S.humanResolve=null; S.selected=null; S.handUp=true; S.turn=-1;
   S.hands=[[],[],[],[]]; S.trick=[]; S.trump=-1; S.tricks=[0,0];
@@ -2158,7 +2364,7 @@ function askConfirm(html,yes,no){
 }
 $('exitBtn').onclick=async()=>{
   Snd.init(); Snd.click();
-  const ok=await askConfirm('<h2>خروج از بازی؟</h2><div>بازی بی‌نتیجه تمام می‌شود و امتیازی ثبت نمی‌شود.</div>','خروج','ادامه‌ی بازی');
+  const ok=await askConfirm(ONLINE?'<h2>خروج از بازی آنلاین؟</h2><div>یک ربات جای شما را می‌گیرد و امتیازی ثبت نمی‌شود.</div>':'<h2>خروج از بازی؟</h2><div>بازی بی‌نتیجه تمام می‌شود و امتیازی ثبت نمی‌شود.</div>','خروج','ادامه‌ی بازی');
   if(ok) abortGame();
 };
 
