@@ -556,7 +556,7 @@ let TCS=1.2;
 // ---------- renderer / scene ----------
 let renderer;
 try{
-  renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
+  renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});
 }catch(e){
   document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:30px;text-align:center;z-index:99;background:#000">مرورگر شما از WebGL پشتیبانی نمی‌کند.</div>');
   throw e;
@@ -644,6 +644,7 @@ rug.rotation.x=-Math.PI/2; rug.position.y=0.012; rug.receiveShadow=true; scene.a
 const dummy=new THREE.Object3D();
 const tmpC=new THREE.Color();
 const TREES=[];
+const FOREST=[]; let LITE_ON=false;
 const DECOR=[];   // decorative instanced meshes (bushes, rocks, flowers): thinned or hidden on lower quality
 const HW=22, HD=15, HZ0=28, HH=3.8, DOOR_W=2.0, DOOR_H=2.7, HZC=HZ0+HD/2, HZ1=HZ0+HD;
 function blockedZone(x,z){
@@ -682,6 +683,7 @@ function place(count,rmin,rmax,fn){
     trunkP.setMatrixAt(NP+i,dummy.matrix); oakA.setMatrixAt(i,dummy.matrix); oakB.setMatrixAt(i,dummy.matrix);
     const col=tmpC.setHSL(rnd(.22,.32),rnd(.45,.6),rnd(.22,.34)); oakA.setColorAt(i,col); oakB.setColorAt(i,col);
   });
+  FOREST.push(trunkP,...cones,oakA,oakB);
   [trunkP,...cones,oakA,oakB].forEach(m=>{ m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true; scene.add(m); });
   // bushes
   const NB=80, bush=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.8,1),leafM,NB);
@@ -748,6 +750,7 @@ function plasterMat(len){
   return new THREE.MeshStandardMaterial({map:t,roughness:.95});
 }
 const houseG=new THREE.Group(); scene.add(houseG);
+const houseIn=new THREE.Group(); houseG.add(houseIn);   // everything inside (hidden when you are far from the house)
 const WALLS=[];
 const ZP=HZ0+8, XB=-1, XT=6, DW_IN=1.6, DH_IN=2.45;   // partition line, room dividers, inner doorway size
 const ROOMDOORS=[{x:-4,name:'اتاق خواب'},{x:2.5,name:'حمام'},{x:8.5,name:'دستشویی'}];
@@ -771,7 +774,7 @@ const ROOMDOORS=[{x:-4,name:'اتاق خواب'},{x:2.5,name:'حمام'},{x:8.5,
 const innerDoors=[];
 function partWall(x0,x1,z0,z1,h,y0,solid){
   const sx=x1-x0, sz=z1-z0, len=Math.max(sx,sz);
-  const m=new THREE.Mesh(new THREE.BoxGeometry(sx,h,sz),plasterMat(len)); m.position.set((x0+x1)/2,y0+h/2,(z0+z1)/2); houseG.add(m);
+  const m=new THREE.Mesh(new THREE.BoxGeometry(sx,h,sz),plasterMat(len)); m.position.set((x0+x1)/2,y0+h/2,(z0+z1)/2); houseIn.add(m);
   if(solid) WALLS.push([x0,x1,z0,z1]);
 }
 {
@@ -783,9 +786,9 @@ function partWall(x0,x1,z0,z1,h,y0,solid){
     const sg=canvasTex(256,72,(g,w,h)=>{ g.fillStyle='#0f2f6e'; g.fillRect(0,0,w,h); g.strokeStyle='#d4af37'; g.lineWidth=5; g.strokeRect(4,4,w-8,h-8);
       g.fillStyle='#ffd77a'; g.font='bold 36px Vazirmatn,Tahoma,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(d.name,w/2,h/2+2); });
     const sp=new THREE.Mesh(new THREE.PlaneGeometry(1.4,0.4),new THREE.MeshBasicMaterial({map:sg,color:0xdddddd}));
-    sp.rotation.y=Math.PI; sp.position.set(d.x,DH_IN+0.55,ZP-T/2-0.012); houseG.add(sp);
+    sp.rotation.y=Math.PI; sp.position.set(d.x,DH_IN+0.55,ZP-T/2-0.012); houseIn.add(sp);
     // door leaf (swings into the room when you get close)
-    const piv=new THREE.Group(); piv.position.set(d.x-DW_IN/2,0,ZP); houseG.add(piv);
+    const piv=new THREE.Group(); piv.position.set(d.x-DW_IN/2,0,ZP); houseIn.add(piv);
     const leaf=new THREE.Mesh(new THREE.BoxGeometry(DW_IN-0.04,DH_IN-0.04,0.07),new THREE.MeshStandardMaterial({color:0x7a5230,roughness:.7}));
     leaf.position.set(DW_IN/2,DH_IN/2,0); piv.add(leaf);
     const kb=new THREE.Mesh(new THREE.SphereGeometry(0.05,8,6),new THREE.MeshStandardMaterial({color:0xd4af37,metalness:.8,roughness:.3})); kb.position.set(DW_IN-0.15,1.1,0.06); piv.add(kb);
@@ -797,11 +800,11 @@ function partWall(x0,x1,z0,z1,h,y0,solid){
 }
 {
   const lh=HH-DOOR_H;
-  const l=new THREE.Mesh(new THREE.BoxGeometry(DOOR_W,lh,0.3),brickMat(1,0.5)); l.position.set(0,DOOR_H+lh/2,HZ0); houseG.add(l);
-  const ls=new THREE.Mesh(new THREE.BoxGeometry(DOOR_W,lh,0.05),plasterMat(DOOR_W)); ls.position.set(0,DOOR_H+lh/2,HZ0+0.178); houseG.add(ls);
+  const l=new THREE.Mesh(new THREE.BoxGeometry(DOOR_W,lh,0.3),brickMat(1,0.5)); l.position.set(0,DOOR_H+lh/2,HZ0); houseIn.add(l);
+  const ls=new THREE.Mesh(new THREE.BoxGeometry(DOOR_W,lh,0.05),plasterMat(DOOR_W)); ls.position.set(0,DOOR_H+lh/2,HZ0+0.178); houseIn.add(ls);
 }
 // door (hinged on the left side)
-const doorPivot=new THREE.Group(); doorPivot.position.set(-DOOR_W/2,0,HZ0); houseG.add(doorPivot);
+const doorPivot=new THREE.Group(); doorPivot.position.set(-DOOR_W/2,0,HZ0); houseIn.add(doorPivot);
 {
   const d=new THREE.Mesh(new THREE.BoxGeometry(DOOR_W,DOOR_H,0.09),new THREE.MeshStandardMaterial({color:0x1d7480,roughness:.6}));
   d.position.set(DOOR_W/2,DOOR_H/2,0); doorPivot.add(d);
@@ -822,17 +825,17 @@ const RISE=3.3, HALFRUN=HD/2+0.45;
   const ang=Math.atan2(RISE,HALFRUN), len=Math.hypot(RISE,HALFRUN);
   for(const sg of [-1,1]){
     const r=new THREE.Mesh(new THREE.BoxGeometry(HW+1.2,0.18,len+0.2),roofMat);
-    r.position.set(0,HH+RISE/2+0.05,HZC+sg*HALFRUN/2); r.rotation.x=sg*ang; houseG.add(r);
+    r.position.set(0,HH+RISE/2+0.05,HZC+sg*HALFRUN/2); r.rotation.x=sg*ang; houseIn.add(r);
   }
   const cap=new THREE.Mesh(new THREE.BoxGeometry(HW+1.3,0.2,0.4),new THREE.MeshStandardMaterial({color:0x1f8a8a,roughness:.5}));
-  cap.position.set(0,HH+RISE+0.1,HZC); houseG.add(cap);
+  cap.position.set(0,HH+RISE+0.1,HZC); houseIn.add(cap);
   const tri=new THREE.Shape(); tri.moveTo(-HALFRUN,0); tri.lineTo(HALFRUN,0); tri.lineTo(0,RISE); tri.closePath();
   const triGeo=new THREE.ExtrudeGeometry(tri,{depth:0.3,bevelEnabled:false});
   for(const px of [-HW/2-0.15,HW/2-0.15]){
-    const m=new THREE.Mesh(triGeo,brickMat(3,1)); m.rotation.y=Math.PI/2; m.position.set(px,HH,HZC); houseG.add(m);
+    const m=new THREE.Mesh(triGeo,brickMat(3,1)); m.rotation.y=Math.PI/2; m.position.set(px,HH,HZC); houseIn.add(m);
   }
   const ch=new THREE.Mesh(new THREE.BoxGeometry(0.8,2.2,0.8),brickMat(1,1.4));
-  ch.position.set(HW/2-2.2,HH+RISE*0.45+0.9,HZC+1.9); houseG.add(ch);
+  ch.position.set(HW/2-2.2,HH+RISE*0.45+0.9,HZC+1.9); houseIn.add(ch);
 }
 // windows: glowing panels poking through both faces of the wall
 {
@@ -876,33 +879,33 @@ const tileTex=canvasTex(128,128,(g,w,h)=>{
 function tileFloor(x0,x1,z0,z1){
   const t=tileTex.clone(); t.needsUpdate=true; t.repeat.set((x1-x0)/1.4,(z1-z0)/1.4);
   const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),new THREE.MeshStandardMaterial({map:t,roughness:.45}));
-  m.rotation.x=-Math.PI/2; m.position.set((x0+x1)/2,0.028,(z0+z1)/2); houseG.add(m);
+  m.rotation.x=-Math.PI/2; m.position.set((x0+x1)/2,0.028,(z0+z1)/2); houseIn.add(m);
 }
 {
   const fl=new THREE.Mesh(new THREE.PlaneGeometry(HW,HD),new THREE.MeshStandardMaterial({map:plankTex,roughness:.85}));
-  fl.rotation.x=-Math.PI/2; fl.position.set(0,0.02,HZC); houseG.add(fl);
+  fl.rotation.x=-Math.PI/2; fl.position.set(0,0.02,HZC); houseIn.add(fl);
   tileFloor(XB,XT,ZP+0.1,HZ1-0.15);          // bathroom
   tileFloor(XT,HW/2-0.15,ZP+0.1,HZ1-0.15);   // toilet
   tileFloor(3.6,HW/2-0.15,HZ0+0.15,ZP-0.1);  // kitchen
-  const rg=(x,z,r,sx=1,sz=1)=>{ const m=new THREE.Mesh(new THREE.CircleGeometry(r,48),new THREE.MeshStandardMaterial({map:rugTex,roughness:.95})); m.rotation.x=-Math.PI/2; m.position.set(x,0.035,z); m.scale.set(sx,sz,1); houseG.add(m); };
+  const rg=(x,z,r,sx=1,sz=1)=>{ const m=new THREE.Mesh(new THREE.CircleGeometry(r,48),new THREE.MeshStandardMaterial({map:rugTex,roughness:.95})); m.rotation.x=-Math.PI/2; m.position.set(x,0.035,z); m.scale.set(sx,sz,1); houseIn.add(m); };
   rg(-4.8,HZ0+4,2.6,1.2,0.85);      // living room rug
   rg(-6,ZP+3.6,1.9,1.2,0.8);        // bedroom rug
   const mat=new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.0),new THREE.MeshStandardMaterial({color:0x6a2c2c,roughness:1}));
-  mat.rotation.x=-Math.PI/2; mat.position.set(0,0.035,HZ0+1.3); houseG.add(mat);
+  mat.rotation.x=-Math.PI/2; mat.position.set(0,0.035,HZ0+1.3); houseIn.add(mat);
   const ct=canvasTex(256,256,(g,w,h)=>{
     for(let i=0;i<8;i++){ const v=Math.random()*14; g.fillStyle=`rgb(${Math.round(70+v)},${Math.round(44+v*.6)},${Math.round(28+v*.4)})`; g.fillRect(0,i*32,w,32); g.fillStyle='rgba(0,0,0,.4)'; g.fillRect(0,i*32,w,2); }
   },1);
   ct.repeat.set(HW/4,HD/4);
   const ceil=new THREE.Mesh(new THREE.PlaneGeometry(HW,HD),new THREE.MeshStandardMaterial({map:ct,roughness:.9}));
-  ceil.rotation.x=Math.PI/2; ceil.position.set(0,HH-0.01,HZC); houseG.add(ceil);
+  ceil.rotation.x=Math.PI/2; ceil.position.set(0,HH-0.01,HZC); houseIn.add(ceil);
   const beamM=new THREE.MeshStandardMaterial({color:0x2e1c10,roughness:.8});
   for(let i=0;i<5;i++){
-    const b=new THREE.Mesh(new THREE.BoxGeometry(HW,0.28,0.3),beamM); b.position.set(0,HH-0.15,HZ0+(i+0.5)*HD/5); houseG.add(b);
+    const b=new THREE.Mesh(new THREE.BoxGeometry(HW,0.28,0.3),beamM); b.position.set(0,HH-0.15,HZ0+(i+0.5)*HD/5); houseIn.add(b);
   }
   const lampM=new THREE.MeshStandardMaterial({color:0xffe0a0,emissive:0xffb347,emissiveIntensity:2,roughness:.4});
   for(const [lx,lz] of [[-5,HZ0+4],[1,HZ0+4],[6.5,HZ0+4],[-6,ZP+3.5],[2.5,ZP+3.5],[8.5,ZP+3.5]]){
-    const cord=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.7,6),beamM); cord.position.set(lx,HH-0.35,lz); houseG.add(cord);
-    const lamp2=new THREE.Mesh(new THREE.SphereGeometry(0.22,14,10),lampM); lamp2.position.set(lx,HH-0.85,lz); houseG.add(lamp2);
+    const cord=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.7,6),beamM); cord.position.set(lx,HH-0.35,lz); houseIn.add(cord);
+    const lamp2=new THREE.Mesh(new THREE.SphereGeometry(0.22,14,10),lampM); lamp2.position.set(lx,HH-0.85,lz); houseIn.add(lamp2);
   }
 }
 const houseLight=new THREE.PointLight(0xffd9a0,24,17,2); houseLight.position.set(-4,HH-1.0,HZ0+4); scene.add(houseLight);
@@ -929,7 +932,7 @@ const LIGHT_POOL=[houseLight,l2,l3];
   const white=new THREE.MeshStandardMaterial({color:0xf2f2ee,roughness:.3});
   const steel=new THREE.MeshStandardMaterial({color:0xb9c0c8,metalness:.8,roughness:.3});
   const dark=new THREE.MeshStandardMaterial({color:0x2c3138,roughness:.5});
-  const add=(geo,mat,x,y,z,ry=0)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.rotation.y=ry; m.castShadow=false; houseG.add(m); return m; };
+  const add=(geo,mat,x,y,z,ry=0)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.rotation.y=ry; m.castShadow=false; houseIn.add(m); return m; };
   const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
   // kitchen: sink counter on the right wall + island that opens onto the living room
   add(B(0.75,0.9,3.5),wood,10.475,0.45,33.9); add(B(0.85,0.06,3.6),top,10.42,0.93,33.9);
@@ -978,9 +981,9 @@ function drawBoard(){
 }
 {
   const frame=new THREE.Mesh(new THREE.BoxGeometry(0.12,2.7,3.7),new THREE.MeshStandardMaterial({color:0x3a2616,roughness:.7}));
-  frame.position.set(-HW/2+0.22,2.0,HZ0+5.2); houseG.add(frame);
+  frame.position.set(-HW/2+0.22,2.0,HZ0+5.2); houseIn.add(frame);
   const bd=new THREE.Mesh(new THREE.PlaneGeometry(3.4,2.4),new THREE.MeshBasicMaterial({map:boardTex,color:0xe6e6e6}));
-  bd.rotation.y=Math.PI/2; bd.position.set(-HW/2+0.285,2.0,HZ0+5.2); houseG.add(bd);
+  bd.rotation.y=Math.PI/2; bd.position.set(-HW/2+0.285,2.0,HZ0+5.2); houseIn.add(bd);
 }
 drawBoard();
 // =====================================================================
@@ -1030,13 +1033,13 @@ function aabbOf(x,z,a,t){
 // ---- placed furniture in your home (saved) ----
 const PLACED_OBJ=[];
 function spawnPlaced(p){
-  const g=makeFurniture(p.t); g.position.set(p.x,0.03,p.z); g.rotation.y=p.a; houseG.add(g);
+  const g=makeFurniture(p.t); g.position.set(p.x,0.03,p.z); g.rotation.y=p.a; houseIn.add(g); if(LITE_ON) liteWalk(g,true); g.updateMatrixWorld(true);
   const col=aabbOf(p.x,p.z,p.a,p.t); WALLS.push(col);
   PLACED_OBJ.push({g,col});
 }
 function removePlaced(i){
   const o=PLACED_OBJ.splice(i,1)[0]; if(!o) return;
-  houseG.remove(o.g); const k=WALLS.indexOf(o.col); if(k>=0) WALLS.splice(k,1);
+  houseIn.remove(o.g); const k=WALLS.indexOf(o.col); if(k>=0) WALLS.splice(k,1);
 }
 // where furniture may NOT stand (keeps doorways free): [minX,maxX,minZ,maxZ]
 const KEEPOUT=[[-1.4,1.4,HZ0,HZ0+2.4],...ROOMDOORS.map(d=>[d.x-1.0,d.x+1.0,ZP-1.2,ZP+1.2])];
@@ -1054,6 +1057,7 @@ SAVE.placed.forEach(spawnPlaced);
 // HAKEM SHOP (حاکم شاپ): 49 m from the table, west of it, reached by a path through the forest
 const SH={x0:-55,x1:-44,z0:-6,z1:6,H:3.8,doorW:2.4,doorH:2.7};
 const shopG=new THREE.Group(); scene.add(shopG);
+const shopIn=new THREE.Group(); shopG.add(shopIn);
 {
   const T=0.3, H=SH.H, cx=(SH.x0+SH.x1)/2, W=SH.x1-SH.x0, D=SH.z1-SH.z0;
   const defs=[
@@ -1102,14 +1106,14 @@ const shopG=new THREE.Group(); scene.add(shopG);
   // floor, ceiling, lamps, light
   const pt=plankTex.clone(); pt.needsUpdate=true; pt.repeat.set(W/4,D/4);
   const fl=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:pt,roughness:.85}));
-  fl.rotation.x=-Math.PI/2; fl.position.set(cx,0.02,0); shopG.add(fl);
+  fl.rotation.x=-Math.PI/2; fl.position.set(cx,0.02,0); shopIn.add(fl);
   const ce=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({color:0x4a2e1a,roughness:.9}));
-  ce.rotation.x=Math.PI/2; ce.position.set(cx,H-0.01,0); shopG.add(ce);
+  ce.rotation.x=Math.PI/2; ce.position.set(cx,H-0.01,0); shopIn.add(ce);
   const lampM=new THREE.MeshStandardMaterial({color:0xffe0a0,emissive:0xffb347,emissiveIntensity:2,roughness:.4});
   const cordM=gM(0x2e1c10,.8);
   for(const [lx,lz] of [[-52,-2.5],[-52,2.5],[-47,-2.5],[-47,2.5]]){
-    const cd=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.6,6),cordM); cd.position.set(lx,H-0.3,lz); shopG.add(cd);
-    const lp=new THREE.Mesh(new THREE.SphereGeometry(0.2,12,10),lampM); lp.position.set(lx,H-0.75,lz); shopG.add(lp);
+    const cd=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.6,6),cordM); cd.position.set(lx,H-0.3,lz); shopIn.add(cd);
+    const lp=new THREE.Mesh(new THREE.SphereGeometry(0.2,12,10),lampM); lp.position.set(lx,H-0.75,lz); shopIn.add(lp);
   }
   // windows (glowing panels) on the long walls + door lanterns
   const wm=new THREE.MeshStandardMaterial({color:0xffd58a,emissive:0xffb347,emissiveIntensity:1.4,roughness:.4}), fm=gM(0x3a2616,.8);
@@ -1152,7 +1156,7 @@ const shopG=new THREE.Group(); scene.add(shopG);
 const SHOP_ITEMS=[], shopSigns=[];
 {
   const place=(t,x,z,a)=>{
-    const g=makeFurniture(t); g.position.set(x,0.03,z); g.rotation.y=a; shopG.add(g);
+    const g=makeFurniture(t); g.position.set(x,0.03,z); g.rotation.y=a; shopIn.add(g);
     WALLS.push(aabbOf(x,z,a,t));
     const it=ITEMS[t];
     const cv=canvasTex(320,120,(c,w,h)=>{
@@ -1161,7 +1165,7 @@ const SHOP_ITEMS=[], shopSigns=[];
       c.fillStyle='#ffd77a'; c.font='bold 36px Vazirmatn,Tahoma,sans-serif'; c.fillText(fmtNum(it.price)+' سکه',w/2,86);
     });
     const sm=new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.56),new THREE.MeshBasicMaterial({map:cv,color:0xeeeeee,transparent:true}));
-    sm.position.set(x,it.h+0.6,z); shopG.add(sm); shopSigns.push({mesh:sm,x,z});
+    sm.position.set(x,it.h+0.6,z); shopIn.add(sm); shopSigns.push({mesh:sm,x,z});
     SHOP_ITEMS.push({t,x,z});
   };
   place('bed',-53.75,-3.0,Math.PI/2);
@@ -1176,14 +1180,23 @@ const LZ={
   shop:[[-51.5,SH.H-0.9,0,22,14],[-47.5,SH.H-0.9,0,22,14],null],
   none:[null,null,null]
 };
-let lightZone='';
+let lightZone='', decorOn=true;
+function setLightZone(z){
+  lightZone=z;
+  LIGHT_POOL.forEach((L,i)=>{ const d=LZ[z][i]; if(d){ L.position.set(d[0],d[1],d[2]); L.intensity=d[3]; L.distance=d[4]; L.visible=true; } else L.visible=false; });
+}
 function updateZones(){
   const c=camera.position;
   houseG.visible=Math.hypot(c.x,c.z-HZC)<70;
   shopG.visible=Math.hypot(c.x+49.5,c.z)<62;
-  const z=(c.x>-HW/2-6&&c.x<HW/2+6&&c.z>HZ0-6&&c.z<HZ1+4)?'house':(c.x<-38&&c.x>-62&&Math.abs(c.z)<12)?'shop':'none';
-  if(z===lightZone) return; lightZone=z;
-  LIGHT_POOL.forEach((L,i)=>{ const d=LZ[z][i]; if(d){ L.position.set(d[0],d[1],d[2]); L.intensity=d[3]; L.distance=d[4]; } else L.intensity=0; });
+  const nearH=c.x>-HW/2-6&&c.x<HW/2+6&&c.z>HZ0-6&&c.z<HZ1+4, nearS=c.x<-38&&c.x>-62&&Math.abs(c.z)<12;
+  houseIn.visible=c.x>-HW/2-2&&c.x<HW/2+2&&c.z>HZ0-5&&c.z<HZ1+2;
+  shopIn.visible=c.x<-38&&c.x>-62&&Math.abs(c.z)<12;
+  const deep=(c.x>-HW/2+1&&c.x<HW/2-1&&c.z>HZ0+3.5&&c.z<HZ1)||(c.x<SH.x1-3&&c.x>SH.x0&&Math.abs(c.z)<SH.z1);
+  for(const m of FOREST) m.visible=!deep;
+  for(const m of DECOR) m.visible=decorOn&&!deep;
+  const z=nearH?'house':nearS?'shop':'none';
+  if(z!==lightZone) setLightZone(z);
 }
 // your chair at the table
 const chair0=new THREE.Group();
@@ -1526,11 +1539,11 @@ function updateDoor(dt){
   const want=Math.hypot(P.x,P.z-HZ0)<3.8?1:0;
   if(want!==doorWant){ doorWant=want; Snd.door(); }
   doorOpen+=(doorWant-doorOpen)*Math.min(1,dt*4);
-  doorPivot.rotation.y=doorOpen*1.75;
+  doorPivot.rotation.y=doorOpen*1.75; doorPivot.updateMatrixWorld(true);
   for(const d of innerDoors){
     const want=Math.hypot(P.x-d.x,P.z-d.z)<2.3?1:0;
     d.open+=(want-d.open)*Math.min(1,dt*5);
-    d.piv.rotation.y=-d.open*1.6;
+    d.piv.rotation.y=-d.open*1.6; d.piv.updateMatrixWorld(true);
   }
 }
 
@@ -1655,7 +1668,7 @@ function updateShop(){
   if(mode==='walk'&&world.state==='walk'&&P.x<-43.4&&P.x>-56&&Math.abs(P.z)<7){
     for(const it of SHOP_ITEMS){ const d=Math.hypot(P.x-it.x,P.z-it.z), R=Math.max(...FOOT[it.t])/2+1.5; if(d<R&&d<bd){ bd=d; best=it; } }
   }
-  if(P.x<-38) for(const sg of shopSigns) sg.mesh.rotation.y=Math.atan2(P.x-sg.x,P.z-sg.z);
+  if(P.x<-38) for(const sg of shopSigns){ sg.mesh.rotation.y=Math.atan2(P.x-sg.x,P.z-sg.z); sg.mesh.updateMatrixWorld(true); }
   shopNear=best;
   const key=best?best.t+'|'+SAVE.money+'|'+SAVE.pack.length:'';
   if(key===shopKey) return; shopKey=key;
@@ -2440,19 +2453,47 @@ joyEl.addEventListener('pointercancel',joyEnd);
 // ---------- main loop ----------
 let last=performance.now(), T=0;
 // ---------- graphics quality (auto = watches the frame rate and adapts the resolution) ----------
-const QCFG={high:{pr:2,shadow:true,decor:1,ff:true},medium:{pr:1.5,shadow:true,decor:0.5,ff:true},low:{pr:1,shadow:false,decor:0,ff:false}};
+const QCFG={high:{pr:2,shadow:true,staticShadow:false,lite:false,decor:1,ff:true},medium:{pr:1.5,shadow:true,staticShadow:true,lite:true,decor:0.5,ff:true},low:{pr:1,shadow:false,staticShadow:true,lite:true,decor:0,ff:false}};
 const DPR=window.devicePixelRatio||1;
-let prNow=1, prMax=1, prMin=0.6, autoQ=false;
+let prNow=1, prMax=1, prMin=0.6, autoQ=false, shadowDirty=true, lastModeQ='';
+const LITE=new Map();
+function liteOf(m){
+  if(!m||!m.isMeshStandardMaterial) return m;
+  let l=LITE.get(m);
+  if(!l){ l=new THREE.MeshLambertMaterial({color:m.color,map:m.map,emissive:m.emissive,emissiveMap:m.emissiveMap,emissiveIntensity:m.emissiveIntensity,transparent:m.transparent,opacity:m.opacity,side:m.side,flatShading:m.flatShading}); l.userData.std=m; LITE.set(m,l); }
+  return l;
+}
+function liteWalk(o,on){
+  if(o===cardGroup) return;                         // card materials are changed while playing
+  if(o.isMesh){
+    const m=o.material;
+    if(on){ if(m&&m.isMeshStandardMaterial) o.material=liteOf(m); }
+    else if(m&&m.userData&&m.userData.std) o.material=m.userData.std;
+  }
+  for(const c of o.children) liteWalk(c,on);
+}
 function setPR(v){ prNow=Math.max(prMin,Math.min(prMax,v)); renderer.setPixelRatio(prNow); renderer.setSize(window.innerWidth,window.innerHeight,false); }
 function applyQuality(){
   const q=QCFG[SET.quality]?SET.quality:'auto';
-  autoQ=q==='auto'; const cfg=QCFG[autoQ?'high':q];
+  autoQ=q==='auto'; const cfg=QCFG[autoQ?'medium':q];
   prMax=Math.min(DPR,cfg.pr); prMin=autoQ?0.6:prMax;
   setPR(autoQ?Math.min(prMax,1.25):prMax);
   sun.castShadow=cfg.shadow;
-  for(const m of DECOR){ if(m.userData.full==null) m.userData.full=m.count; m.count=Math.floor(m.userData.full*cfg.decor); m.visible=cfg.decor>0; }
+  renderer.shadowMap.autoUpdate=!cfg.staticShadow; shadowDirty=true;
+  if(cfg.lite!==LITE_ON){ LITE_ON=cfg.lite; liteWalk(scene,cfg.lite); }
+  decorOn=cfg.decor>0;
+  for(const m of DECOR){ if(m.userData.full==null) m.userData.full=m.count; m.count=Math.floor(m.userData.full*cfg.decor); m.visible=decorOn; }
   fireflies.visible=cfg.ff;
 }
+// compile every shader variant once (house / shop / outdoors light setups) while the loading screen is up
+function prewarm(){
+  const keep=[houseG.visible,shopG.visible,houseIn.visible,shopIn.visible];
+  houseG.visible=shopG.visible=houseIn.visible=shopIn.visible=true;
+  for(const z of ['house','shop','none']){ setLightZone(z); try{ renderer.compile(scene,camera); }catch(_){} }
+  [houseG.visible,shopG.visible,houseIn.visible,shopIn.visible]=keep;
+  lightZone='';
+}
+let frameN=0;
 let qT=0,qN=0,qLast=0,qGood=0,qCool=0;
 function updateQuality(now){
   if(!qLast){ qLast=now; return; }
@@ -2474,6 +2515,10 @@ function updateQuality(now){
 }
 function frame(now){
   updateQuality(now);
+  if(!renderer.shadowMap.autoUpdate){
+    if(mode!==lastModeQ){ lastModeQ=mode; shadowDirty=true; }
+    if(shadowDirty||(mode==='game'&&((frameN=(frameN+1)|0)&1)===0)){ renderer.shadowMap.needsUpdate=true; shadowDirty=false; }
+  }
   const dt=Math.min(0.05,(now-last)/1000); last=now; T+=dt;
   if(mode==='walk'){
     updateWalk(dt); updateWorldLogic();
@@ -2496,6 +2541,10 @@ window.addEventListener('resize',()=>{ fitCamera(); if(mode==='game'){ layoutHum
 fitCamera(); resetDeck(); updateHUD(); setBody();
 { const wp=walkPose(); camera.position.copy(wp.pos); camera.quaternion.copy(wp.quat); camera.updateMatrixWorld(true); }
 applyQuality();
+await stage(96,'آماده‌سازی نورپردازی…');
+await new Promise(r=>setTimeout(r,30));
+prewarm();
+for(const g of [houseG,shopG]){ g.updateMatrixWorld(true); g.matrixWorldAutoUpdate=false; }   // buildings never move: skip them in the per-frame matrix update
 requestAnimationFrame(frame);
 await stage(100,'همه‌چیز آماده است');
 await rawSleep(Math.max(600,3300-performance.now()));
