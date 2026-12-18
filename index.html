@@ -211,7 +211,7 @@ body:not(.ingame) #exitBtn{display:none}
 <div id="hud">
   <div id="score">
     <div class="team"><span>ما</span><b id="sUs">۰</b><small>دست <i id="tUs">۰</i></small></div>
-    <div class="mid"><span id="trumpBadge">حکم: —</span><span id="hakemTxt"></span></div>
+    <div class="mid"><span id="trumpBadge">حکم: —</span><span id="hakemTxt"></span><span id="modeTxt"></span></div>
     <div class="team"><small>دست <i id="tThem">۰</i></small><b id="sThem">۰</b><span>آن‌ها</span></div>
   </div>
   <div id="msg"></div>
@@ -2115,6 +2115,8 @@ async function gameSession(){
       updateHUD();
       await pickFirstHakem();
       const TARGET=SET.mode==='speed'?3:7;
+      $('modeTxt').textContent=SET.mode==='speed'?'⚡ سرعتی: تا ۳ دست':'♠ کلاسیک: تا ۷ امتیاز';
+      say(SET.mode==='speed'?'حالت سرعتی: هر تیم زودتر ۳ دست ببرد برنده است':'حالت کلاسیک: اولین تیم به ۷ امتیاز برنده است');
       while(S.scores[0]<TARGET&&S.scores[1]<TARGET) await playHand();
       const win=S.scores[0]>=TARGET;
       SAVE.games++; let pay=0;
