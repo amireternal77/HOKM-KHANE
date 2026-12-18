@@ -382,7 +382,7 @@ let deferredInstall=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredInstall=e; });
 
 // ---------- settings ----------
-const SET={sfx:true,music:true,nature:true,mute:false,vol:0.8,speed:'normal',level:'medium'};
+const SET={sfx:true,music:true,nature:true,mute:false,vol:0.8,speed:'normal',level:'medium',mode:'classic'};
 try{ Object.assign(SET,JSON.parse(localStorage.getItem('hokm_set')||'{}')); }catch(_){}
 let muted=!!SET.mute;
 const SPEED={slow:1.5,normal:1,fast:0.6};
@@ -393,7 +393,9 @@ SAVE.pack=[]; SAVE.placed=[];
 try{ Object.assign(SAVE,JSON.parse(localStorage.getItem('hokm_save')||'{}')); }catch(_){}
 if(!Array.isArray(SAVE.pack)) SAVE.pack=[]; if(!Array.isArray(SAVE.placed)) SAVE.placed=[];
 const persist=()=>{ try{localStorage.setItem('hokm_save',JSON.stringify(SAVE));}catch(_){} };
-const PAY={easy:100,medium:250,hard:500};   // prize for winning a match (kot / hakem-kushi bonuses are fractions of it)
+const PAY={easy:100,medium:250,hard:500};
+const SPEED_K=0.5;  // speed mode pays this fraction of the classic prize
+const payOf=lv=>Math.round(PAY[lv]*(SET.mode==='speed'?SPEED_K:1));   // prize for winning a match (kot / hakem-kushi bonuses are fractions of it)
 // shop catalogue: price in coins, footprint [width, depth] in metres, h = height (for the price sign)
 const ITEMS={sofa:{name:'مبل',price:800,h:1.0},stove:{name:'اجاق گاز',price:1000,h:0.95},fridge:{name:'یخچال',price:1500,h:1.85},tub:{name:'وان حمام',price:1800,h:0.7},bed:{name:'تخت خواب',price:1200,h:1.1}};
 const FOOT={sofa:[2.2,0.95],stove:[0.7,0.7],fridge:[0.8,0.75],tub:[1.7,0.8],bed:[1.6,2.1]};
@@ -898,8 +900,9 @@ function tileFloor(x0,x1,z0,z1){
   }
 }
 const houseLight=new THREE.PointLight(0xffd9a0,24,17,2); houseLight.position.set(-4,HH-1.0,HZ0+4); scene.add(houseLight);
-{ const l2=new THREE.PointLight(0xffd9a0,20,15,2); l2.position.set(6.5,HH-1.0,HZ0+4); scene.add(l2);
-  const l3=new THREE.PointLight(0xffe2b0,20,16,2); l3.position.set(2,HH-1.0,ZP+3.5); scene.add(l3); }
+const l2=new THREE.PointLight(0xffd9a0,20,15,2); scene.add(l2);
+const l3=new THREE.PointLight(0xffe2b0,20,16,2); scene.add(l3);
+const LIGHT_POOL=[houseLight,l2,l3];
 // clearing around the house + dirt path to the table
 {
   const c2=new THREE.Mesh(clearing.geometry,clearing.material);
@@ -1102,7 +1105,6 @@ const shopG=new THREE.Group(); scene.add(shopG);
     const cd=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.6,6),cordM); cd.position.set(lx,H-0.3,lz); shopG.add(cd);
     const lp=new THREE.Mesh(new THREE.SphereGeometry(0.2,12,10),lampM); lp.position.set(lx,H-0.75,lz); shopG.add(lp);
   }
-  for(const lx of [-51.5,-47.5]){ const L=new THREE.PointLight(0xffe2b0,22,14,2); L.position.set(lx,H-0.9,0); scene.add(L); }
   // windows (glowing panels) on the long walls + door lanterns
   const wm=new THREE.MeshStandardMaterial({color:0xffd58a,emissive:0xffb347,emissiveIntensity:1.4,roughness:.4}), fm=gM(0x3a2616,.8);
   for(const wx of [-52,-47]) for(const wz of [SH.z0,SH.z1]){
@@ -1161,6 +1163,21 @@ const SHOP_ITEMS=[], shopSigns=[];
   place('stove',-50.3,-5.45,0);
   place('fridge',-48.0,-5.42,0);
   place('tub',-49.5,5.4,Math.PI);
+}
+// ---- performance: lights and big buildings only work where you are ----
+const LZ={
+  house:[[-4,HH-1,HZ0+4,24,17],[6.5,HH-1,HZ0+4,20,15],[2,HH-1,ZP+3.5,20,16]],
+  shop:[[-51.5,SH.H-0.9,0,22,14],[-47.5,SH.H-0.9,0,22,14],null],
+  none:[null,null,null]
+};
+let lightZone='';
+function updateZones(){
+  const c=camera.position;
+  houseG.visible=Math.hypot(c.x,c.z-HZC)<70;
+  shopG.visible=Math.hypot(c.x+49.5,c.z)<62;
+  const z=(c.x>-HW/2-6&&c.x<HW/2+6&&c.z>HZ0-6&&c.z<HZ1+4)?'house':(c.x<-38&&c.x>-62&&Math.abs(c.z)<12)?'shop':'none';
+  if(z===lightZone) return; lightZone=z;
+  LIGHT_POOL.forEach((L,i)=>{ const d=LZ[z][i]; if(d){ L.position.set(d[0],d[1],d[2]); L.intensity=d[3]; L.distance=d[4]; } else L.intensity=0; });
 }
 // your chair at the table
 const chair0=new THREE.Group();
@@ -1524,7 +1541,7 @@ const TUT=[
  {t:'قانون بازی کردن',b:'• نفر اول هر دست یک کارت می‌اندازد؛ بقیه باید <b>هم‌خال</b> او بیندازند.<br>• اگر آن خال را نداری، هر کارتی می‌توانی بیندازی: حکم بزنی (می‌بُری) یا کارت دیگر.<br>• برنده‌ی هر دست: بزرگ‌ترین حکم، و اگر حکمی نبود بزرگ‌ترین کارتِ هم‌خالِ اول.<br>• کارتی که خال اول نیست و حکم هم نیست هرگز دست را نمی‌برد.'},
  {t:'کارت‌ها را چطور بزنم؟',b:'وقتی نوبت شماست کارت‌ها بالا می‌آیند. یک بار روی کارت بزنید تا انتخاب شود (بالا می‌رود)، دوباره روی همان بزنید تا بازی شود. کارت‌هایی که مجاز نیستند کم‌رنگ می‌شوند. صفحه را بکشید تا دوربین بچرخد.'},
  {t:'امتیازها',b:'• بردن دست: ۱ امتیاز<br>• <b>کت</b> (۷ بر صفر): ۲ امتیاز<br>• <b>حاکم‌کُشی</b> (تیم حاکم ببازد): ۱ امتیاز و حاکمیت به نفر بعدی می‌رسد<br>• حاکم‌کُشی با کت: ۳ امتیاز<br>هم‌تیمی‌ات را نبر؛ برد او برد توست!'},
- {t:'سکه و جایزه',b:'با بردنِ هر بازی سکه می‌گیرید: آسان ${PAY.easy}، متوسط ${PAY.medium}، سخت ${PAY.hard} سکه. کت و حاکم‌کُشی پاداش اضافه دارند. سکه‌ها را برای خرید وسایل خانه نگه دارید. آمار شما روی تابلوی «تالار افتخارات» در خانه ثبت می‌شود.'}
+ {t:'سکه و جایزه',b:'با بردنِ هر بازی سکه می‌گیرید: آسان ${PAY.easy}، متوسط ${PAY.medium}، سخت ${PAY.hard} سکه. کت و حاکم‌کُشی پاداش اضافه دارند. سکه‌ها را برای خرید وسایل خانه نگه دارید. آمار شما روی تابلوی «تالار افتخارات» در خانه ثبت می‌شود.<br>حالت <b>سرعتی</b>: قوانین همان است ولی هر تیم زودتر ۳ دست ببرد برنده است؛ جایزه‌اش نصف حالت کلاسیک است.'}
 ];
 async function showTutorial(){
   let i=0;
@@ -1546,12 +1563,14 @@ async function openLevelPanel(){
   let lv;
   while(true){
     lv=await modal('<h2>سطح بازی را انتخاب کنید</h2><div class="small">بازی ۴ نفره؛ شما و ساسان هم‌تیم هستید</div>',[
-      {label:`🌱 آسان<br><small>حریف‌ها اشتباه زیاد می‌کنند · جایزه ${faDigits(PAY.easy)} سکه</small>`,value:'easy',cls:'full l1'},
-      {label:`⚔️ متوسط<br><small>حریف‌ها گاهی اشتباه می‌کنند · جایزه ${faDigits(PAY.medium)} سکه</small>`,value:'medium',cls:'full l2'},
-      {label:`👑 سخت<br><small>حریف‌ها کارت‌ها را به‌خاطر می‌سپارند · جایزه ${faDigits(PAY.hard)} سکه</small>`,value:'hard',cls:'full l3'},
+      {label:`🎮 حالت: ${SET.mode==='speed'?'⚡ سرعتی (برنده: ۳ دست)':'♠ کلاسیک (برنده: ۷ امتیاز)'}<br><small>برای تغییر بزنید</small>`,value:'mode',cls:'full alt'},
+      {label:`🌱 آسان<br><small>حریف‌ها اشتباه زیاد می‌کنند · جایزه ${faDigits(payOf('easy'))} سکه</small>`,value:'easy',cls:'full l1'},
+      {label:`⚔️ متوسط<br><small>حریف‌ها گاهی اشتباه می‌کنند · جایزه ${faDigits(payOf('medium'))} سکه</small>`,value:'medium',cls:'full l2'},
+      {label:`👑 سخت<br><small>حریف‌ها کارت‌ها را به‌خاطر می‌سپارند · جایزه ${faDigits(payOf('hard'))} سکه</small>`,value:'hard',cls:'full l3'},
       {label:'📖 آموزش بازی',value:'tut',cls:'full alt'},
       {label:'بعداً',value:null,cls:'full alt'}]);
     if(lv==='tut'){ await showTutorial(); continue; }
+    if(lv==='mode'){ SET.mode=SET.mode==='speed'?'classic':'speed'; saveSet(); continue; }
     break;
   }
   if(!lv){ world.state='walk'; world.armed=false; return; }
@@ -2063,20 +2082,20 @@ async function playHand(){
     leader=w;
   }
   const out=handOutcome(S.hakem,S.tricks);
-  S.scores[out.winner]+=out.points; updateHUD();
+  S.scores[out.winner]+=(SET.mode==='speed'?1:out.points); updateHUD();
   const us=out.winner===0;
   let gain=0;
   SAVE.hands++;
   if(us){
-    if(out.kot){ SAVE.kot++; gain+=Math.round(PAY[SET.level]*(out.hakemWon?0.5:1)); }
-    if(!out.hakemWon){ SAVE.hk++; if(!out.kot) gain+=Math.round(PAY[SET.level]*0.25); }
+    if(out.kot){ SAVE.kot++; gain+=Math.round(payOf(SET.level)*(out.hakemWon?0.5:1)); }
+    if(!out.hakemWon){ SAVE.hk++; if(!out.kot) gain+=Math.round(payOf(SET.level)*0.25); }
   }
   persist(); drawBoard();
   let title=us?'تیم شما این دست را برد':'تیم حریف این دست را برد';
   let notes=[];
   if(out.kot) notes.push(out.hakemWon?'کت! (۷ بر صفر) — ۲ امتیاز':'حاکم‌کُشی با کت! — ۳ امتیاز');
   else if(!out.hakemWon) notes.push('حاکم‌کُشی — حاکمیت جابه‌جا می‌شود');
-  notes.push('امتیاز این دست: '+faDigits(out.points));
+  notes.push(SET.mode==='speed'?'این دست یک دستِ برده برای تیم برنده است':'امتیاز این دست: '+faDigits(out.points));
   if(gain>0){ notes.push('<span class="gold">پاداش ویژه: +'+fmtNum(gain)+' سکه</span>'); addMoney(gain); }
   if(us) Snd.fanfare(); else Snd.lose();
   for(const s2 of [1,2,3]) if(s2%2===out.winner) botCheer(s2,2600);
@@ -2095,10 +2114,11 @@ async function gameSession(){
       S.scores=[0,0]; S.tricks=[0,0]; S.trump=-1; S.trick=[]; S.hands=[[],[],[],[]]; S.turn=-1;
       updateHUD();
       await pickFirstHakem();
-      while(S.scores[0]<7&&S.scores[1]<7) await playHand();
-      const win=S.scores[0]>=7;
+      const TARGET=SET.mode==='speed'?3:7;
+      while(S.scores[0]<TARGET&&S.scores[1]<TARGET) await playHand();
+      const win=S.scores[0]>=TARGET;
       SAVE.games++; let pay=0;
-      if(win){ SAVE.wins++; pay=PAY[SET.level]; addMoney(pay); }
+      if(win){ SAVE.wins++; pay=payOf(SET.level); addMoney(pay); }
       persist(); drawBoard();
       if(win) Snd.fanfare(); else Snd.lose();
       for(const s2 of [1,2,3]) if((s2%2===0)===win) botCheer(s2,4000);
@@ -2211,7 +2231,7 @@ function frame(now){
     const wp=walkPose(); camera.position.copy(wp.pos); camera.quaternion.copy(wp.quat); camera.updateMatrixWorld(true);
   } else if(mode==='trans'){ stepTrans(dt); }
   updateDoor(dt);
-  updateShop(); updatePlace();
+  updateShop(); updatePlace(); updateZones();
   if(beacon.visible){ ringM.scale.setScalar(1+Math.sin(T*3)*0.06); arrow.position.y=2.3+Math.sin(T*3)*0.12; arrow.rotation.y=T*1.5; beam.material.opacity=0.13+Math.sin(T*3)*0.04; }
   updateTweens(dt);
   animateBusts(T,dt);
