@@ -169,6 +169,27 @@ body.placing #placeUI{display:flex}
 .slot img{width:72px;height:72px;border-radius:10px;display:block;margin:0 auto 2px}
 .btns button.slot.empty{opacity:.45;border-style:dashed;background:rgba(255,255,255,.06)}
 .btns button.small{min-height:40px;font-size:14px}
+
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40}
+#fade.on{opacity:1;pointer-events:auto}
+@keyframes lightup{0%{filter:brightness(0)}35%{filter:brightness(2.4) saturate(.4)}100%{filter:none}}
+#c.lightup{animation:lightup 1.3s ease-out}
+#lobLabels{position:fixed;inset:0;pointer-events:none;z-index:5;display:none}
+body.lobby #lobLabels{display:block}
+.neon{background:rgba(6,10,28,.95)!important;border:2px solid #19f7ff!important;box-shadow:0 0 18px #19f7ff,inset 0 0 14px rgba(25,247,255,.25)!important}
+.neon h2{color:#19f7ff!important;text-shadow:0 0 10px #19f7ff}
+.neon textarea{width:100%;box-sizing:border-box;background:#02060f;color:#bff;border:1px solid #19f7ff;border-radius:10px;padding:8px;font-size:12px;direction:ltr;margin:6px 0;word-break:break-all}
+#lobAct,#lobReady,#lobStart,.lobBtn{font-family:inherit;color:#e8ffff;background:rgba(6,10,28,.9);border:2px solid #19f7ff;box-shadow:0 0 14px #19f7ff;text-shadow:0 0 8px #19f7ff;z-index:8}
+#lobAct{position:fixed;left:50%;bottom:13vh;transform:translateX(-50%);display:none;min-width:190px;min-height:56px;padding:0 26px;border-radius:18px;font-size:19px;font-weight:bold}
+#lobAct.show{display:block}
+#lobReady,#lobStart{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);display:none;min-width:210px;min-height:58px;border-radius:18px;font-size:20px;font-weight:bold}
+body.lob-yard #lobReady{display:block}
+#lobReady.ok{background:linear-gradient(180deg,#25c25e,#127a38);border-color:#6bff9a;box-shadow:0 0 16px #2dff7a}
+#lobReady.no{background:linear-gradient(180deg,#d34545,#8a1c1c);border-color:#ff8a8a;box-shadow:0 0 16px #ff4a4a}
+.lobBtn{position:fixed;right:10px;width:40px;height:40px;border-radius:50%;font-size:19px;padding:0;line-height:1;display:none}
+body.lobby .lobBtn{display:block}
+body.lobby #bagBtn,body.lobby #buy{display:none!important}
+body:not(.walk) #lobAct,body:not(.walk) #lobReady,body:not(.walk) #lobStart,body:not(.walk) .lobBtn{display:none!important}
 #exitBtn{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 56px);z-index:12;width:40px;height:40px;border-radius:50%;border:2px solid #d4af37;background:rgba(90,20,24,.88);color:#fff;font-size:19px;padding:0;line-height:1}
 body:not(.ingame) #exitBtn{display:none}
 #confirm{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);z-index:26;padding:16px}
@@ -239,6 +260,15 @@ body:not(.ingame) #exitBtn{display:none}
 <button id="bagBtn" title="کوله‌پشتی">🎒</button>
 <div id="placeUI"><button class="no" id="plNo">✕</button><button id="plL">⟲</button><button id="plR">⟳</button><button class="ok" id="plOk">✓</button></div>
 <div id="toast"></div>
+<div id="fade"></div>
+<div id="lobLabels"></div>
+<button id="lobAct"></button>
+<button id="lobReady">آماده‌ای؟</button>
+<button id="lobStart">▶ شروع بازی</button>
+<button id="lobExit" class="lobBtn" style="top:calc(env(safe-area-inset-top) + 56px)" title="خروج از لابی">🚪</button>
+<button id="lobInv" class="lobBtn" style="top:calc(env(safe-area-inset-top) + 102px)" title="دعوت دوست">➕</button>
+<button id="lobJoin" class="lobBtn" style="top:calc(env(safe-area-inset-top) + 148px)" title="پیوستن با کد">🔗</button>
+<button id="lobLight" class="lobBtn" style="top:calc(env(safe-area-inset-top) + 102px)" title="نور اتاق">💡</button>
 
 <script type="module">
 const THREE=await (async()=>{
@@ -572,7 +602,7 @@ const camera=new THREE.PerspectiveCamera(50,1,0.12,120);
 scene.add(camera);
 await stage(12,'ساخت صحنه…');
 
-scene.add(new THREE.HemisphereLight(0xdcefff,0x3b5a2a,1.5));
+const hemi=new THREE.HemisphereLight(0xdcefff,0x3b5a2a,1.5); scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe2b0,2.3);
 sun.position.set(-4,9,6);
 sun.castShadow=true;
@@ -1474,7 +1504,7 @@ function gamePose(){
 const EYE=2.0, WALK_SPEED=4.0;
 const P={x:0,z:HZ0+5,yaw:0,pitch:-0.04,bob:0,stepT:0,moving:0};
 function walkPose(){
-  const pos=new V3(P.x,EYE+Math.sin(P.bob)*0.035*P.moving,P.z);
+  const pos=new V3(P.x,(P.sitting?1.6:EYE)+Math.sin(P.bob)*0.035*P.moving,P.z);
   const quat=new Q4().setFromEuler(new THREE.Euler(P.pitch,P.yaw,0,'YXZ'));
   return {pos,quat};
 }
@@ -1497,7 +1527,7 @@ function stepTrans(dt){
 // colliders: [minX,maxX,minZ,maxZ]
 const CIRC=[{x:0,z:0,r:2.9},{x:SEAT_POS[1].x,z:SEAT_POS[1].z,r:0.95},{x:SEAT_POS[2].x,z:SEAT_POS[2].z,r:0.95},{x:SEAT_POS[3].x,z:SEAT_POS[3].z,r:0.95},{x:SEAT_POS[0].x,z:SEAT_POS[0].z,r:0.55}];
 for(let k=0;k<4;k++){ const a=Math.PI/4+k*Math.PI/2; CIRC.push({x:Math.cos(a)*5.4,z:Math.sin(a)*5.4,r:0.25}); }
-const PR=0.5, WORLD_R=66;
+const PR=0.5, WORLD_R=66; const XW=[];
 function circlePush(c){
   const dx=P.x-c.x, dz=P.z-c.z, R=c.r+PR, d2=dx*dx+dz*dz;
   if(d2<R*R&&d2>1e-8){ const d=Math.sqrt(d2), k=(R-d)/d; P.x+=dx*k; P.z+=dz*k; }
@@ -1509,17 +1539,22 @@ function collide(){
       const dx=P.x-cx, dz=P.z-cz, d2=dx*dx+dz*dz;
       if(d2<PR*PR&&d2>1e-8){ const d=Math.sqrt(d2), k=(PR-d)/d; P.x+=dx*k; P.z+=dz*k; }
     }
+    for(const w of XW){
+      const cx=Math.max(w[0],Math.min(w[1],P.x)), cz=Math.max(w[2],Math.min(w[3],P.z));
+      const dx=P.x-cx, dz=P.z-cz, d2=dx*dx+dz*dz;
+      if(d2<PR*PR&&d2>1e-8){ const d=Math.sqrt(d2), k=(PR-d)/d; P.x+=dx*k; P.z+=dz*k; }
+    }
     for(const c of CIRC) circlePush(c);
     for(const c of TREES) circlePush(c);
   }
-  const rr=Math.hypot(P.x,P.z); if(rr>WORLD_R){ P.x*=WORLD_R/rr; P.z*=WORLD_R/rr; }
+  const rr=Math.hypot(P.x,P.z); if(!LB.on&&rr>WORLD_R&&Math.abs(P.x)<150){ P.x*=WORLD_R/rr; P.z*=WORLD_R/rr; }
 }
 const joy={x:0,y:0,id:null};
 const keys={};
 window.addEventListener('keydown',e=>{ keys[e.code]=true; });
 window.addEventListener('keyup',e=>{ keys[e.code]=false; });
 function updateWalk(dt){
-  if(world.state==='panel'||world.state==='seating'){ P.moving+=(0-P.moving)*Math.min(1,dt*8); return; }
+  if(world.state==='panel'||world.state==='seating'||P.sitting){ P.moving+=(0-P.moving)*Math.min(1,dt*8); return; }
   let ix=joy.x+((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0);
   let iy=joy.y+((keys.KeyW||keys.ArrowUp)?1:0)-((keys.KeyS||keys.ArrowDown)?1:0);
   const len=Math.hypot(ix,iy);
@@ -2167,7 +2202,9 @@ function netPump(){
 }
 function netGet(peek){ return new Promise((res,rej)=>{ NET.waiters.push({res,rej,peek}); netPump(); }); }
 const netNext=()=>netGet(false);
-function netSend(o){ try{ if(NET.ws&&NET.ws.readyState===1) NET.ws.send(JSON.stringify(o)); }catch(_){} }
+function netSend(o){
+  if(FR.on){ if(FR.role==='host'){ if(FR.room) FR.room.onMsg(FR.room.seatOfPid(0),o); } else fsendHost(o); return; }
+  try{ if(NET.ws&&NET.ws.readyState===1) NET.ws.send(JSON.stringify(o)); }catch(_){} }
 function netClose(){
   const ws=NET.ws; NET.ws=null; NET.q=[];
   NET.waiters.splice(0).forEach(w=>w.rej(new Abort('net')));
@@ -2280,8 +2317,9 @@ async function onlineSession(){
   const names0=NAMES.slice();
   try{
     while(true){
-      if(!(await netSearch())) return;
-      const st=NET.start; NET.me=st.seat;
+      let st;
+      if(FR.on){ st=await netNext(); } else { if(!(await netSearch())) return; st=NET.start; }
+      NET.me=st.seat;
       for(let r=0;r<4;r++) NAMES[r]=r===0?'شما':st.names[(r+st.seat)%4];
       S.scores=[0,0]; S.tricks=[0,0]; S.trump=-1; S.trick=[]; S.hands=[[],[],[],[]]; S.turn=-1;
       SET.mode=st.mode===('speed')?'speed':'classic';
@@ -2303,7 +2341,7 @@ async function onlineSession(){
       if(win) Snd.fanfare(); else Snd.lose();
       for(const s2 of [1,2,3]) if((s2%2===0)===win) botCheer(s2,4000);
       netClose();
-      const r=await modal(`<h2>${win?'تبریک! شما بردید 🎉':'این بار حریف برد'}</h2><div>نتیجه نهایی: ما ${faDigits(S.scores[0])} — آن‌ها ${faDigits(S.scores[1])}</div>${win?'<div class="gold">جایزه‌ی برد: +'+fmtNum(pay)+' سکه</div>':''}`,[{label:'🌐 بازی آنلاین جدید',value:'again'},{label:'برخاستن از صندلی',value:'stand',cls:'alt'}]);
+      const r=await modal(`<h2>${win?'تبریک! شما بردید 🎉':'این بار حریف برد'}</h2><div>نتیجه نهایی: ما ${faDigits(S.scores[0])} — آن‌ها ${faDigits(S.scores[1])}</div>${win?'<div class="gold">جایزه‌ی برد: +'+fmtNum(pay)+' سکه</div>':''}`,(FR.on?[{label:'بازگشت به اتاق',value:'stand'}]:[{label:'🌐 بازی آنلاین جدید',value:'again'},{label:'برخاستن از صندلی',value:'stand',cls:'alt'}]));
       if(r!=='again') return;
     }
   }catch(e){
@@ -2319,6 +2357,656 @@ async function onlineSession(){
     netClose(); $('modeTxt').textContent=''; updateHUD();
   }
 }
+// ---- ad banner on the empty Hakem Shop wall (placeholder until a real ad network is hooked in) ----
+const AD_IMAGE_URL='';   // later: a banner image URL, or call setAdTexture(canvasOrImage)
+const adMesh=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.0),new THREE.MeshBasicMaterial({map:canvasTex(640,200,(c,w,h)=>{
+  c.fillStyle='#0b2250'; c.fillRect(0,0,w,h); c.strokeStyle='#d4af37'; c.lineWidth=8; c.strokeRect(6,6,w-12,h-12);
+  c.fillStyle='#ffd77a'; c.font='bold 64px Vazirmatn,Tahoma,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('تبلیغات شما اینجا',w/2,h/2-8);
+  c.fillStyle='#bcd'; c.font='28px Vazirmatn,Tahoma,sans-serif'; c.fillText('جای بنر تبلیغاتی ۳٫۲ × ۱ متر',w/2,h/2+50); })}));
+adMesh.position.set(-44.21,1.9,-3.7); adMesh.rotation.y=-Math.PI/2; shopIn.add(adMesh);
+function setAdTexture(img){ const t=new THREE.Texture(img); t.colorSpace=THREE.SRGBColorSpace; t.needsUpdate=true; adMesh.material.map=t; adMesh.material.needsUpdate=true; }
+if(AD_IMAGE_URL){ const im=new Image(); im.crossOrigin='anonymous'; im.onload=()=>setAdTexture(im); im.src=AD_IMAGE_URL; }
+// ---------- friends lobby (hotspot / WebRTC) ----------
+const LB={x:300,z:0,on:false};
+const PAD={x:4.2,z:HZ0-5.5};
+const FR={on:false,role:'host',id:0,phase:'yard',light:'bright',pl:[],peers:[],pending:null,room:null,mySeat:-1,game:false,busy:false,acc:0,touched:false,gameRunning:false};
+const fadeEl=$('fade'), cvEl=$('c');
+function fadeOut(ms=700){ fadeEl.style.transition=`opacity ${ms}ms ease`; fadeEl.classList.add('on'); return new Promise(r=>setTimeout(r,ms+60)); }
+function fadeIn(ms=1200){
+  fadeEl.style.transition=`opacity ${ms}ms ease`; fadeEl.classList.remove('on');
+  cvEl.classList.remove('lightup'); void cvEl.offsetWidth; cvEl.classList.add('lightup');
+  setTimeout(()=>cvEl.classList.remove('lightup'),ms+700);
+  return new Promise(r=>setTimeout(r,ms));
+}
+const neonB=(c,o=1)=>new THREE.MeshBasicMaterial({color:c,transparent:o<1,opacity:o,depthWrite:o>=1});
+const lamb=c=>new THREE.MeshLambertMaterial({color:c});
+const bx=(w,h,d,mat,x,y,z,par)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); if(par) par.add(m); return m; };
+
+// ---- teleport pad outside the house door ----
+const padG=new THREE.Group(); padG.position.set(PAD.x,0,PAD.z); scene.add(padG);
+const padSpin=new THREE.Group(), padSpin2=new THREE.Group();
+let padBeam;
+{
+  const metal=new THREE.MeshLambertMaterial({color:0x4b5566});
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.85,0.18,40),metal); base.position.y=0.09; padG.add(base);
+  const plate=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.35,0.04,40),new THREE.MeshBasicMaterial({color:0x061a2a})); plate.position.y=0.2; padG.add(plate);
+  const r1=new THREE.Mesh(new THREE.RingGeometry(1.45,1.62,48),neonB(0x19f7ff)); r1.rotation.x=-Math.PI/2; r1.position.y=0.21; padG.add(r1);
+  const r2=new THREE.Mesh(new THREE.RingGeometry(0.95,1.05,48,1,0,Math.PI*1.5),neonB(0xff3cf0)); r2.rotation.x=-Math.PI/2; r2.position.y=0.22; padSpin.add(r2); padG.add(padSpin);
+  const r3=new THREE.Mesh(new THREE.RingGeometry(0.45,0.55,6),neonB(0x19f7ff)); r3.rotation.x=-Math.PI/2; r3.position.y=0.23; padSpin2.add(r3); padG.add(padSpin2);
+  padBeam=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,3.2,28,1,true),new THREE.MeshBasicMaterial({color:0x19f7ff,transparent:true,opacity:0.16,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+  padBeam.position.y=1.8; padG.add(padBeam);
+  for(let i=0;i<4;i++){ const a=i*Math.PI/2+Math.PI/4; const p=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.5,0.16),metal); p.position.set(Math.cos(a)*1.75,0.3,Math.sin(a)*1.75); padG.add(p); const t=new THREE.Mesh(new THREE.BoxGeometry(0.18,0.08,0.18),neonB(i%2?0xff3cf0:0x19f7ff)); t.position.set(Math.cos(a)*1.75,0.58,Math.sin(a)*1.75); padG.add(t); }
+}
+
+// ---- lighting / environment ----
+const ENV0={};
+function saveEnv(){ if(ENV0.s) return; ENV0.s=1; ENV0.bg=scene.background.clone(); ENV0.fc=scene.fog.color.clone(); ENV0.fn=scene.fog.near; ENV0.ff=scene.fog.far; ENV0.hc=hemi.color.clone(); ENV0.hg=hemi.groundColor.clone(); ENV0.hi=hemi.intensity; ENV0.sc=sun.color.clone(); ENV0.si=sun.intensity; ENV0.lc=lamp.color.clone(); ENV0.li=lamp.intensity; }
+function restoreEnv(){ if(!ENV0.s) return; scene.background.copy(ENV0.bg); scene.fog.color.copy(ENV0.fc); scene.fog.near=ENV0.fn; scene.fog.far=ENV0.ff; hemi.color.copy(ENV0.hc); hemi.groundColor.copy(ENV0.hg); hemi.intensity=ENV0.hi; sun.color.copy(ENV0.sc); sun.intensity=ENV0.si; lamp.color.copy(ENV0.lc); lamp.intensity=ENV0.li; shadowDirty=true; }
+function envLobby(){ saveEnv(); scene.background.set(0x070a1c); scene.fog.color.set(0x070a1c); scene.fog.near=18; scene.fog.far=70; hemi.color.set(0x8fa2ff); hemi.groundColor.set(0x1a2038); hemi.intensity=1.2; sun.color.set(0x9fb2ff); sun.intensity=0.5; shadowDirty=true; }
+function applyLight(m){
+  FR.light=m; if(!roomG) return;
+  saveEnv(); scene.background.set(0x10131c); scene.fog.color.set(0x10131c); scene.fog.near=30; scene.fog.far=90;
+  const u=roomG.userData;
+  if(m==='disco'){ hemi.color.set(0x9a6bff); hemi.groundColor.set(0x222244); hemi.intensity=0.55; sun.color.set(0xaa88ff); sun.intensity=0.2; lamp.intensity=30; }
+  else { hemi.color.set(0xffffff); hemi.groundColor.set(0x8a8f9c); hemi.intensity=1.5; sun.color.set(0xfff4e0); sun.intensity=1.2; lamp.color.set(0xffe2b0); lamp.intensity=22; u.neon.forEach((mt,i)=>mt.color.set(i%2?0x7fe8ff:0xffffff)); }
+  u.beams.visible=m==='disco'; u.ball.visible=m==='disco';
+  shadowDirty=true;
+}
+
+// ---- lobby yard (built on first visit) ----
+let lobbyG=null, roomG=null, LB4=null;
+const XW_LOBBY=[], XW_ROOM=[];
+function buildLobby(){
+  if(lobbyG) return;
+  lobbyG=new THREE.Group(); lobbyG.position.set(LB.x,0,LB.z); scene.add(lobbyG);
+  const g=lobbyG;
+  const gr=new THREE.Mesh(new THREE.CircleGeometry(60,40),lamb(0x16301f)); gr.rotation.x=-Math.PI/2; g.add(gr);
+  const path=new THREE.Mesh(new THREE.PlaneGeometry(6,24),lamb(0x2a2f3a)); path.rotation.x=-Math.PI/2; path.position.set(0,0.02,-3); g.add(path);
+  for(const sx of [-3,3]) bx(0.12,0.05,24,neonB(0x19f7ff),sx,0.05,-3,g);
+  const hub=new THREE.Mesh(new THREE.RingGeometry(3.2,3.5,48),neonB(0xff3cf0)); hub.rotation.x=-Math.PI/2; hub.position.set(0,0.06,7); g.add(hub);
+  // stars
+  { const n=300, pos=new Float32Array(n*3); for(let i=0;i<n;i++){ const a=Math.random()*6.283, e=Math.random()*1.3+0.15, r=95; pos[i*3]=Math.cos(a)*Math.cos(e)*r; pos[i*3+1]=Math.sin(e)*r; pos[i*3+2]=Math.sin(a)*Math.cos(e)*r; }
+    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    g.add(new THREE.Points(geo,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false}))); }
+  // fence
+  const H=16, fm=lamb(0x1d2433);
+  const posts=new THREE.InstancedMesh(new THREE.BoxGeometry(0.18,1.5,0.18),fm,64), caps=new THREE.InstancedMesh(new THREE.BoxGeometry(0.22,0.08,0.22),neonB(0x19f7ff),64);
+  let k=0; const mtx=new THREE.Matrix4();
+  const put=(x,z)=>{ mtx.makeTranslation(x,0.75,z); posts.setMatrixAt(k,mtx); mtx.makeTranslation(x,1.54,z); caps.setMatrixAt(k,mtx); k++; };
+  for(let i=-H;i<H;i+=2){ put(i,-H); put(i,H); put(-H,i+2); put(H,i+2); }
+  posts.count=caps.count=k; g.add(posts,caps);
+  for(const y of [0.5,1.15]){ bx(2*H,0.07,0.07,fm,0,y,-H,g); bx(2*H,0.07,0.07,fm,0,y,H,g); bx(0.07,0.07,2*H,fm,-H,y,0,g); bx(0.07,0.07,2*H,fm,H,y,0,g); }
+  bx(2*H,0.04,0.1,neonB(0xff3cf0),0,1.3,H,g); bx(2*H,0.04,0.1,neonB(0xff3cf0),0,1.3,-H,g);
+  const W=(x0,x1,z0,z1)=>XW_LOBBY.push([LB.x+x0,LB.x+x1,LB.z+z0,LB.z+z1]);
+  W(-H-0.3,H+0.3,-H-0.3,-H+0.1); W(-H-0.3,H+0.3,H-0.1,H+0.3); W(-H-0.3,-H+0.1,-H,H); W(H-0.1,H+0.3,-H,H);
+  // modern house
+  bx(20,6.5,9,lamb(0x232a3d),0,3.25,-11.5,g); bx(21,0.4,10,lamb(0x8a93a6),0,6.7,-11.5,g);
+  bx(5,0.25,0.5,neonB(0x19f7ff),0,5.9,-6.9,g);
+  for(const x of [-7,-3.5,3.5,7]) bx(2.6,2.2,0.1,neonB(0xffc977),x,3.3,-6.97,g);
+  bx(2.2,3.4,0.1,neonB(0x0b2a3a),0,1.7,-6.96,g);
+  for(const s of [-1,1]) bx(0.12,3.5,0.14,neonB(0x19f7ff),s*1.15,1.75,-6.9,g);
+  bx(2.5,0.12,0.14,neonB(0x19f7ff),0,3.5,-6.9,g);
+  W(-10,10,-16,-7);
+  // lamp posts, benches
+  const lp=(x,z,c)=>{ const p=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.09,3.2,8),fm); p.position.set(x,1.6,z); g.add(p); const b=new THREE.Mesh(new THREE.SphereGeometry(0.28,12,10),neonB(c)); b.position.set(x,3.35,z); g.add(b); };
+  [[-8,-3],[8,-3],[-8,6],[8,6],[-8,14],[8,14]].forEach((q,i)=>lp(q[0],q[1],i%2?0xff3cf0:0x19f7ff));
+  for(const x of [-11,11]){ bx(2.4,0.12,0.8,lamb(0x3a4560),x,0.55,2,g); bx(2.4,0.7,0.1,lamb(0x3a4560),x,0.95,1.65,g); bx(0.1,0.5,0.7,fm,x-1,0.28,2,g); bx(0.1,0.5,0.7,fm,x+1,0.28,2,g); W(x-1.3,x+1.3,1.5,2.5); }
+  lobbyG.visible=false;
+}
+function buildRoom(){
+  if(roomG) return;
+  roomG=new THREE.Group(); scene.add(roomG);
+  const g=roomG, neon=[];
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(21,21),new THREE.MeshLambertMaterial({color:0x242c40})); fl.rotation.x=-Math.PI/2; fl.position.y=0.03; fl.receiveShadow=true; g.add(fl);
+  const grid=new THREE.GridHelper(20,10,0x19f7ff,0x0f4a66); grid.position.y=0.05; g.add(grid);
+  const wm=lamb(0x2a3350), HH2=6.5;
+  bx(21,HH2,0.4,wm,0,HH2/2,-10.2,g); bx(21,HH2,0.4,wm,0,HH2/2,10.2,g); bx(0.4,HH2,21,wm,-10.2,HH2/2,0,g); bx(0.4,HH2,21,wm,10.2,HH2/2,0,g);
+  const ce=new THREE.Mesh(new THREE.PlaneGeometry(21,21),lamb(0x1b2030)); ce.rotation.x=Math.PI/2; ce.position.y=HH2; g.add(ce);
+  const mkN=(c)=>{ const m=neonB(c); neon.push(m); return m; };
+  for(const y of [0.3,HH2-0.35]){ const m=mkN(y<1?0x19f7ff:0xff3cf0); bx(20,0.12,0.06,m,0,y,-9.97,g); bx(20,0.12,0.06,m,0,y,9.97,g); bx(0.06,0.12,20,m,-9.97,y,0,g); bx(0.06,0.12,20,m,9.97,y,0,g); }
+  for(const x of [-5,5]) for(const z of [-5,5]) bx(2.2,0.06,2.2,neonB(0xfff2d8),x,HH2-0.04,z,g);
+  // sign on the north wall
+  const sg=canvasTex(512,160,(c,w,h)=>{ c.fillStyle='#05101a'; c.fillRect(0,0,w,h); c.strokeStyle='#19f7ff'; c.lineWidth=8; c.strokeRect(6,6,w-12,h-12); c.fillStyle='#ffd77a'; c.font='bold 96px Vazirmatn,Tahoma,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('♠ حکم ♥',w/2,h/2+4); });
+  const sp=new THREE.Mesh(new THREE.PlaneGeometry(5,1.56),new THREE.MeshBasicMaterial({map:sg})); sp.position.set(0,3.8,-9.95); g.add(sp);
+  // sofas + plants
+  const sofa=(x,z,ry)=>{ const s=new THREE.Group(); bx(3,0.6,1.1,lamb(0x3b4a7a),0,0.4,0,s); bx(3,0.9,0.3,lamb(0x31406a),0,0.95,-0.4,s); s.position.set(x,0,z); s.rotation.y=ry; g.add(s); };
+  sofa(-6.5,-8.8,0); sofa(6.5,-8.8,0); sofa(-9,4,Math.PI/2);
+  for(const [x,z] of [[-9,-9],[9,-9],[9,9],[-9,9]]){ const p=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.25,0.6,10),lamb(0x444a5c)); p.position.set(x,0.3,z); g.add(p); const l=new THREE.Mesh(new THREE.SphereGeometry(0.6,10,8),lamb(0x2f7a45)); l.position.set(x,1.2,z); g.add(l); }
+  XW_ROOM.push([-10.8,-9.7,-10.8,10.8],[9.7,10.8,-10.8,10.8],[-10.8,10.8,-10.8,-9.7],[-10.8,10.8,9.7,10.8],[-8,-5,-9.4,-8.2],[5,8,-9.4,-8.2],[-9.7,-8.4,2.5,5.5]);
+  // disco extras
+  const beams=new THREE.Group(); beams.position.set(0,HH2-0.2,0); g.add(beams);
+  const bm=[];
+  for(let i=0;i<6;i++){ const m=new THREE.MeshBasicMaterial({color:0xff3cf0,transparent:true,opacity:0.1,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}); bm.push(m);
+    const c=new THREE.Mesh(new THREE.ConeGeometry(0.9,6.2,14,1,true).translate(0,-3.1,0),m); c.rotation.z=0.5; c.rotation.y=i*Math.PI/3; const pv=new THREE.Group(); pv.rotation.y=i*Math.PI/3; pv.add(c); c.rotation.y=0; beams.add(pv); }
+  const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(0.5,1),new THREE.MeshLambertMaterial({color:0xcfd6ff,flatShading:true})); ball.position.set(0,HH2-1,0); g.add(ball);
+  g.userData={neon,beams,bm,ball};
+  // chairs with bodies (hidden when empty)
+  const OPT=[{skin:0xe0b08a,hair:0x222222,shirt:0x19c3ff},{skin:0xc68a5e,hair:0x3b2a1e,shirt:0xff4fd8},{skin:0xd9a77c,hair:0x1a1a1a,shirt:0x7dff5a},{skin:0xe3b58f,hair:0x6b4a2b,shirt:0xffc83d}];
+  LB4=[0,1,2,3].map(a=>{ const b=makeBust(OPT[a]); b.position.copy(SEAT_POS[a]); b.rotation.y=BODY_YAW[a]; b.userData.body.visible=false; b.visible=false; scene.add(b); return b; });
+  g.visible=false;
+}
+
+// ---- people ----
+const WCOL=[0x19c3ff,0xff4fd8,0x7dff5a,0xffc83d];
+function makeWalker(id){
+  const g=new THREE.Group(), m=lamb(WCOL[id%4]), sk=lamb(0xe0b08a);
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.38,1.1,14),m); body.position.y=1.15; g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.27,16,12),sk); head.position.y=1.98; g.add(head);
+  const legs=[];
+  for(const s of [-1,1]){ const l=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.7,0.22),lamb(0x2a3350)); l.geometry.translate(0,-0.35,0); l.position.set(s*0.14,0.7,0); g.add(l); legs.push(l);
+    const a=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.8,8),m); a.position.set(s*0.44,1.2,0); g.add(a); }
+  g.userData.legs=legs; scene.add(g); return g;
+}
+function mkPlayer(id,name){
+  const el=document.createElement('div'); el.className='seatlabel '+(id===FR.id?'us':'them'); $('lobLabels').appendChild(el);
+  return {id,name,x:0,z:0,yaw:0,ready:false,seat:-1,tx:0,tz:0,ty:0,av:null,label:el,ph:0};
+}
+const selfP=()=>FR.pl.find(p=>p.id===FR.id);
+function dropPlayer(p){ if(p.av){ scene.remove(p.av); } if(p.label) p.label.remove(); }
+function clearPlayers(){ FR.pl.forEach(dropPlayer); FR.pl=[]; }
+
+// ---- UI helpers ----
+function setLobBody(){
+  const b=document.body.classList;
+  b.toggle('lobby',FR.on); b.toggle('lob-yard',FR.on&&FR.phase==='yard'); b.toggle('lob-room',FR.on&&FR.phase==='room');
+  b.toggle('lob-host',FR.on&&FR.role==='host');
+}
+let actMode=null;
+function setLobAct(m,txt){
+  actMode=m; const e=$('lobAct');
+  if(!m){ e.classList.remove('show'); return; }
+  e.classList.add('show'); e.textContent=txt||({pad:'⚡ رفتن به لابی',sit:'🪑 نشستن',stand:'🧍 بلند شدن'}[m]);
+}
+let rdyKey='';
+function updateReadyBtn(){
+  const me=selfP(), e=$('lobReady'); if(!me) return;
+  const k=(FR.touched?1:0)+'|'+(me.ready?1:0); if(k===rdyKey) return; rdyKey=k;
+  e.className=!FR.touched?'':(me.ready?'ok':'no');
+  e.textContent=!FR.touched?'آماده‌ای؟':(me.ready?'✔ من آماده‌ام':'✖ من آماده نیستم');
+}
+function openPanel(html){ const o=$('modal'); o.className='show'; o.innerHTML=`<div class="panel neon">${html}</div>`; return o; }
+function closePanel(){ const o=$('modal'); o.className=''; o.innerHTML=''; }
+
+// ---- entering / leaving ----
+async function enterLobbyFlow(){
+  if(FR.busy||FR.on) return; FR.busy=true;
+  Snd.init(); Snd.click(); setLobAct(null);
+  await fadeOut();
+  buildLobby(); buildRoom();
+  Object.assign(FR,{on:true,role:'host',id:0,phase:'yard',light:'bright',mySeat:-1,game:false,touched:false,gameRunning:false});
+  FR.pl=[mkPlayer(0,SAVE.name||'من')];
+  LB.on=true; envLobby();
+  XW.length=0; XW.push(...XW_LOBBY);
+  lobbyG.visible=true; roomG.visible=false;
+  P.x=LB.x; P.z=LB.z+11; P.yaw=0; P.pitch=-0.05; P.sitting=false; P.moving=0;
+  FR.pl[0].x=P.x; FR.pl[0].z=P.z;
+  world.state='lobby'; setLobBody(); updateReadyBtn(); updateLobBtns();
+  const wp=walkPose(); camera.position.copy(wp.pos); camera.quaternion.copy(wp.quat); camera.updateMatrixWorld(true);
+  await fadeIn();
+  FR.busy=false;
+  showHint('منتظر دوستان باشید. با دکمه‌ی ➕ بالا کد دعوت بسازید',8000);
+}
+function closeRTC(){
+  for(const pr of FR.peers){ try{ pr.dc&&pr.dc.close(); }catch(_){} try{ pr.pc&&pr.pc.close(); }catch(_){} }
+  FR.peers=[];
+  if(FR.pending){ try{ FR.pending.pc.close(); }catch(_){} FR.pending=null; }
+  if(FR.gpc){ try{ FR.gpc.close(); }catch(_){} FR.gpc=null; FR.gdc=null; }
+}
+async function leaveLobby(msg){
+  if(!FR.on||FR.busy) return; FR.busy=true;
+  if(FR.role==='host') fsendAll({t:'bye'});
+  else fsendHost({t:'bye'});
+  setTimeout(closeRTC,150);
+  if(FR.room){ FR.room.dead=true; FR.room=null; }
+  closePanel(); const mm=$('confirm'); mm.className=''; mm.innerHTML='';
+  await fadeOut(600);
+  clearPlayers();
+  FR.on=false; FR.game=false; FR.gameRunning=false; ONLINE=false; LB.on=false; trans.on=false; tweens.length=0;
+  if(lobbyG) lobbyG.visible=false; if(roomG) roomG.visible=false; if(LB4) LB4.forEach(b=>b.visible=false);
+  XW.length=0; restoreEnv();
+  chair0.visible=true; for(let s=1;s<4;s++) busts[s].visible=true;
+  say(''); resetDeck(); $('modeTxt').textContent='';
+  P.x=PAD.x; P.z=PAD.z+3.2; P.yaw=Math.PI; P.pitch=-0.05; P.sitting=false; P.moving=0;
+  mode='walk'; world.state='walk'; world.armed=false; setBody(); setLobBody(); setLobAct(null); hideHint();
+  const wp=walkPose(); camera.position.copy(wp.pos); camera.quaternion.copy(wp.quat); camera.updateMatrixWorld(true);
+  await fadeIn(900); FR.busy=false;
+  if(msg) toast(msg,3500);
+}
+async function goRoomPhase(){
+  if(FR.busy) return; FR.busy=true;
+  closePanel(); setLobAct(null);
+  await fadeOut();
+  FR.phase='room'; FR.mySeat=-1; FR.touched=false; FR.pl.forEach(p=>{ p.ready=false; p.seat=-1; });
+  lobbyG.visible=false; roomG.visible=true; LB.on=false;
+  XW.length=0; XW.push(...XW_ROOM);
+  chair0.visible=true; for(let s=1;s<4;s++) busts[s].visible=false;
+  chair0.visible=false; LB4.forEach(b=>{ b.visible=true; b.userData.body.visible=false; });
+  applyLight(FR.light);
+  const k=FR.id; P.x=(k-1.5)*2.2; P.z=8; P.yaw=0; P.pitch=-0.05; P.sitting=false; P.moving=0;
+  const me=selfP(); me.x=P.x; me.z=P.z;
+  FR.pl.forEach(p=>{ p.tx=p.x=(p.id-1.5)*2.2; p.tz=p.z=8; p.ty=0; });
+  world.state='lounge'; setLobBody(); updateLobBtns();
+  const wp=walkPose(); camera.position.copy(wp.pos); camera.quaternion.copy(wp.quat); camera.updateMatrixWorld(true);
+  await fadeIn(1500);
+  FR.busy=false;
+  showHint(FR.role==='host'?'روی یک صندلی بنشینید؛ مقابل شما هم‌تیمی‌تان است. بعد «شروع بازی»':'روی یک صندلی بنشینید؛ منتظر شروع میزبان بمانید',8000);
+}
+function updateLobBtns(){
+  const host=FR.role==='host';
+  $('lobInv').style.display=(FR.on&&FR.phase==='yard'&&host)?'':'none';
+  $('lobJoin').style.display=(FR.on&&FR.phase==='yard'&&host&&FR.peers.length===0)?'':'none';
+  $('lobLight').style.display=(FR.on&&FR.phase==='room'&&host)?'':'none';
+  $('lobStart').style.display=(FR.on&&FR.phase==='room'&&host&&!FR.game)?'block':'none';
+}
+
+// ---- networking (WebRTC data channels, codes copied by hand) ----
+const RTC_CFG={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
+const b64u=u8=>{ let s=''; for(let i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
+const unb64u=s=>{ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; const b=atob(s), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; };
+async function zip(str){ const cs=new CompressionStream('deflate-raw'); const w=cs.writable.getWriter(); w.write(new TextEncoder().encode(str)); w.close(); return new Uint8Array(await new Response(cs.readable).arrayBuffer()); }
+async function unzip(u8){ const ds=new DecompressionStream('deflate-raw'); const w=ds.writable.getWriter(); w.write(u8); w.close(); return new TextDecoder().decode(await new Response(ds.readable).arrayBuffer()); }
+async function packCode(desc){ const j=JSON.stringify({t:desc.type==='offer'?'o':'a',s:desc.sdp}); let pre='z',u8; try{ u8=await zip(j); }catch(e){ pre='r'; u8=new TextEncoder().encode(j); } return 'HK:'+pre+b64u(u8)+':KH'; }
+async function unpackCode(code){ const m=String(code).match(/HK:([\sA-Za-z0-9_-]+?):KH/); if(!m) throw new Error('bad'); const c=m[1].replace(/\s+/g,''), u8=unb64u(c.slice(1)); const j=c[0]==='z'?await unzip(u8):new TextDecoder().decode(u8); const o=JSON.parse(j); return {type:o.t==='o'?'offer':'answer',sdp:o.s}; }
+function gather(pc,ms=4500){ return new Promise(res=>{ if(pc.iceGatheringState==='complete') return res(); let tm; const chk=()=>{ if(pc.iceGatheringState==='complete') done(); }; const done=()=>{ pc.removeEventListener('icegatheringstatechange',chk); clearTimeout(tm); res(); }; tm=setTimeout(done,ms); pc.addEventListener('icegatheringstatechange',chk); }); }
+const J=o=>JSON.stringify(o);
+function fsendDC(dc,o){ try{ if(dc&&dc.readyState==='open') dc.send(J(o)); }catch(_){} }
+function fsendAll(o){ for(const pr of FR.peers) if(pr.player) fsendDC(pr.dc,o); }
+function fsendHost(o){ fsendDC(FR.gdc,o); }
+function deliverLocal(m){ NET.q.push(m); netPump(); }
+
+// host: one invite = one RTCPeerConnection
+async function hostInvite(){
+  if(typeof RTCPeerConnection==='undefined'){ toast('مرورگر شما از اتصال مستقیم پشتیبانی نمی‌کند'); return; }
+  if(FR.peers.length>=3){ toast('لابی پر است'); return; }
+  const o=openPanel('<h2>➕ دعوت دوست</h2><div class="small">در حال ساخت کد… (چند ثانیه)</div>');
+  let pc;
+  try{
+    pc=new RTCPeerConnection(RTC_CFG);
+    const dc=pc.createDataChannel('hokm');
+    const pr={pc,dc,player:null};
+    FR.pending=pr;
+    dc.onopen=()=>onPeerOpen(pr);
+    dc.onmessage=e=>onHostMsg(pr,e.data);
+    dc.onclose=()=>peerGone(pr);
+    await pc.setLocalDescription(await pc.createOffer());
+    await gather(pc);
+    const code=await packCode(pc.localDescription);
+    if(FR.pending!==pr) return;
+    o.innerHTML=`<div class="panel neon"><h2>➕ دعوت دوست</h2>
+      <div class="small">۱) این کد را برای دوستتان بفرستید (تلگرام، بله، ایتا…)</div>
+      <textarea id="cdOut" readonly rows="3"></textarea><button id="cdCopy" class="alt">📋 کپی کد</button>
+      <div class="small">۲) دوستتان یک کد پاسخ می‌دهد؛ اینجا بچسبانید</div>
+      <textarea id="cdIn" rows="3" placeholder="کد پاسخ دوست"></textarea>
+      <div class="btns"><button id="cdGo" class="full">🔗 اتصال</button><button id="cdX" class="alt">بستن</button></div><div id="cdSt" class="small"></div></div>`;
+    $('cdOut').value=code;
+    $('cdCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(code); toast('کپی شد'); }catch(_){ $('cdOut').select(); toast('کد را انتخاب و کپی کنید'); } };
+    $('cdX').onclick=()=>{ if(FR.pending===pr&&!pr.player){ try{pc.close();}catch(_){} FR.pending=null; } closePanel(); };
+    $('cdGo').onclick=async()=>{
+      try{
+        const ans=await unpackCode($('cdIn').value);
+        if(ans.type!=='answer') throw new Error('bad');
+        $('cdSt').textContent='در حال اتصال…';
+        await pc.setRemoteDescription(ans);
+        setTimeout(()=>{ if(FR.pending===pr&&!pr.player&&$('cdSt')) $('cdSt').textContent='اتصال برقرار نشد. هر دو گوشی به یک هات‌اسپات وصل باشند؟ دوباره امتحان کنید.'; },25000);
+      }catch(e){ $('cdSt').textContent='کد درست نیست. کامل کپی کنید.'; }
+    };
+  }catch(e){ closePanel(); toast('ساخت کد ناموفق بود'); }
+}
+function onPeerOpen(pr){
+  if(FR.pending===pr) FR.pending=null;
+  if(FR.phase!=='yard'||FR.peers.length>=3){ fsendDC(pr.dc,{t:'bye',why:'full'}); setTimeout(()=>{ try{pr.pc.close();}catch(_){} },300); return; }
+  FR.peers.push(pr);
+  closePanel(); updateLobBtns();
+}
+function onHostMsg(pr,data){
+  let m; try{ m=JSON.parse(data); }catch(_){ return; }
+  if(m.t==='hi'&&!pr.player){
+    const used=new Set(FR.pl.map(p=>p.id)); let id=1; while(used.has(id)) id++;
+    if(id>3){ fsendDC(pr.dc,{t:'bye',why:'full'}); return; }
+    const p=mkPlayer(id,String(m.name||'دوست').slice(0,14)); p.x=p.tx=LB.x+(id-1.5)*2.4; p.z=p.tz=LB.z+11;
+    pr.player=p; FR.pl.push(p); toast(p.name+' وارد لابی شد'); Snd.click(); updateLobBtns(); sendRosters();
+    return;
+  }
+  const p=pr.player; if(!p) return;
+  if(m.t==='pos'){ p.tx=+m.x||0; p.tz=+m.z||0; p.ty=+m.yaw||0; }
+  else if(m.t==='ready'){ p.ready=!!m.v; }
+  else if(m.t==='sit'){ hostSit(p,m.seat); }
+  else if(m.t==='bye'){ peerGone(pr); }
+  else if(m.t==='play'||m.t==='trump'){ if(FR.room) FR.room.onMsg(FR.room.seatOfPid(p.id),m); }
+}
+function peerGone(pr){
+  if(FR.pending===pr) FR.pending=null;
+  const i=FR.peers.indexOf(pr); if(i<0) return; FR.peers.splice(i,1);
+  const p=pr.player;
+  if(p){ if(FR.room) FR.room.onLeave(FR.room.seatOfPid(p.id)); dropPlayer(p); FR.pl=FR.pl.filter(x=>x!==p); toast(p.name+' از لابی رفت'); }
+  try{ pr.pc.close(); }catch(_){}
+  updateLobBtns();
+}
+function hostSit(p,a){
+  a=+a; if(!(a>=-1&&a<4)) return;
+  if(FR.phase!=='room') return;
+  if(a<0){ p.seat=-1; return; }
+  if(FR.gameRunning) return;
+  if(FR.pl.some(q=>q!==p&&q.seat===a)) return;
+  p.seat=a;
+}
+function sendRosters(){
+  const ps=FR.pl.map(p=>[p.id,p.name,+p.x.toFixed(2),+p.z.toFixed(2),+p.yaw.toFixed(2),p.ready?1:0,p.seat]);
+  for(const pr of FR.peers) if(pr.player) fsendDC(pr.dc,{t:'roster',me:pr.player.id,ps,phase:FR.phase,light:FR.light,game:FR.gameRunning?1:0});
+}
+// guest: join with the host's code
+async function guestJoin(){
+  if(typeof RTCPeerConnection==='undefined'){ toast('مرورگر شما از اتصال مستقیم پشتیبانی نمی‌کند'); return; }
+  const o=openPanel(`<h2>🔗 پیوستن به دوست</h2>
+    <div class="small">۱) کدی که دوستتان (میزبان) فرستاده را اینجا بچسبانید</div>
+    <textarea id="cdIn" rows="3" placeholder="کد میزبان"></textarea>
+    <div class="btns"><button id="cdGo" class="full">ساخت کد پاسخ</button><button id="cdX" class="alt">بستن</button></div><div id="cdSt" class="small"></div>`);
+  let pc=null;
+  const abort=()=>{ if(pc&&!FR.gpc){ try{pc.close();}catch(_){} } closePanel(); };
+  $('cdX').onclick=abort;
+  $('cdGo').onclick=async()=>{
+    try{
+      const offer=await unpackCode($('cdIn').value); if(offer.type!=='offer') throw new Error('bad');
+      $('cdGo').disabled=true; $('cdSt').textContent='در حال ساخت کد پاسخ…';
+      pc=new RTCPeerConnection(RTC_CFG);
+      pc.ondatachannel=e=>{
+        const dc=e.channel;
+        dc.onopen=()=>guestOpen(pc,dc);
+        dc.onmessage=ev=>onGuestMsg(ev.data);
+        dc.onclose=()=>guestClosed(dc);
+      };
+      await pc.setRemoteDescription(offer);
+      await pc.setLocalDescription(await pc.createAnswer());
+      await gather(pc);
+      const code=await packCode(pc.localDescription);
+      o.innerHTML=`<div class="panel neon"><h2>🔗 پیوستن به دوست</h2>
+        <div class="small">۲) این کد را برای میزبان بفرستید و منتظر بمانید</div>
+        <textarea id="cdOut" readonly rows="3"></textarea><button id="cdCopy" class="alt">📋 کپی کد</button>
+        <div class="small">⏳ منتظر اتصال…</div><div class="btns"><button id="cdX" class="alt">بستن</button></div></div>`;
+      $('cdOut').value=code;
+      $('cdCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(code); toast('کپی شد'); }catch(_){ $('cdOut').select(); toast('کد را انتخاب و کپی کنید'); } };
+      $('cdX').onclick=abort;
+    }catch(e){ $('cdGo').disabled=false; $('cdSt').textContent='کد درست نیست یا ساخت پاسخ ناموفق بود.'; }
+  };
+}
+function guestOpen(pc,dc){
+  closePanel();
+  if(!FR.on||FR.phase!=='yard'||FR.peers.length){ try{pc.close();}catch(_){} return; }
+  FR.role='guest'; FR.gpc=pc; FR.gdc=dc; FR.gotRoster=false;
+  FR.pl.forEach(dropPlayer); FR.pl=[];
+  fsendDC(dc,{t:'hi',name:SAVE.name||'دوست'});
+  setLobBody(); updateLobBtns(); toast('به لابی دوستتان وصل شدید ✓',3000);
+  hideHint(); showHint('وقتی آماده‌اید دکمه‌ی پایین را بزنید',6000);
+}
+function guestClosed(dc){
+  if(FR.gdc!==dc) return;
+  FR.gdc=null;
+  if(FR.game){ deliverLocal({t:'closed'}); return; }       // the running match shows its own message
+  if(FR.on) leaveLobby('ارتباط با میزبان قطع شد');
+}
+function onGuestMsg(data){
+  let m; try{ m=JSON.parse(data); }catch(_){ return; }
+  switch(m.t){
+    case 'roster': applyRoster(m); break;
+    case 'phase': if(m.phase==='room') goRoomPhase(); break;
+    case 'go': startGameLocal(); break;
+    case 'bye': if(FR.on&&!FR.game) leaveLobby(m.why==='full'?'لابی پر است':'میزبان لابی را بست'); else if(FR.game) deliverLocal({t:'closed'}); break;
+    default: deliverLocal(m);   // game messages (start, first, hand, ...)
+  }
+}
+function applyRoster(m){
+  FR.id=m.me; FR.gotRoster=true;
+  const seen=new Set();
+  for(const r of m.ps){
+    const [id,name,x,z,yaw,ready,seat]=r; seen.add(id);
+    let p=FR.pl.find(q=>q.id===id);
+    if(!p){ p=mkPlayer(id,name); p.x=x; p.z=z; FR.pl.push(p); }
+    p.name=name; p.ready=!!ready; p.seat=seat;
+    if(id!==FR.id){ p.tx=x; p.tz=z; p.ty=yaw; }
+  }
+  for(const p of FR.pl.slice()) if(!seen.has(p.id)){ dropPlayer(p); FR.pl.splice(FR.pl.indexOf(p),1); }
+  if(m.light!==FR.light&&FR.phase==='room') applyLight(m.light); else FR.light=m.light;
+  FR.gameRunning=!!m.game;
+}
+
+// ---- host-run match (same rules and protocol as the online server) ----
+const BOTN=['آرش','ساسان','نیما','کیان','بهراد','سینا'];
+class LRoom{
+  constructor(mode,humans){
+    this.mode=mode; this.target=mode==='speed'?3:7;
+    this.seats=[null,null,null,null];
+    humans.forEach(h=>{ this.seats[h.seat]={pid:h.pid,name:h.name,bot:false}; });
+    const nm=shuffle(BOTN.slice()); let k=0;
+    for(let s=0;s<4;s++) if(!this.seats[s]) this.seats[s]={pid:-1,name:nm[k++],bot:true};
+    this.dead=false; this.scores=[0,0]; this.waiter=null; this.hakem=0; this.hands=[[],[],[],[]];
+  }
+  seatOfPid(pid){ return this.seats.findIndex(s=>s.pid===pid&&!s.bot); }
+  humans(){ return this.seats.filter(s=>!s.bot).length; }
+  send(seat,msg){ const s=this.seats[seat]; if(s&&!s.bot) FR.sendTo(s.pid,msg); }
+  all(msg){ for(let s=0;s<4;s++) this.send(s,msg); }
+  onLeave(seat){
+    const s=this.seats[seat]; if(!s||s.bot) return;
+    s.bot=true; s.pid=-1;
+    if(this.waiter&&this.waiter.seat===seat) this.waiter.res(null);
+    if(!this.humans()) this.dead=true;
+  }
+  onMsg(seat,m){ if(this.waiter&&this.waiter.seat===seat&&this.waiter.t===m.t) this.waiter.res(m); }
+  ask(seat,t){
+    return new Promise(res=>{
+      const tm=setTimeout(()=>w.res(null),30000);
+      const w={seat,t,res:v=>{ clearTimeout(tm); if(this.waiter===w) this.waiter=null; res(v); }};
+      this.waiter=w;
+    });
+  }
+  async run(){
+    const sl=ms=>new Promise(r=>setTimeout(r,ms));
+    const names=this.seats.map(s=>s.name);
+    for(let s=0;s<4;s++) this.send(s,{t:'start',seat:s,names,mode:this.mode,target:this.target});
+    await sl(1500);
+    const deck=shuffle(makeDeck()); const ids=[]; let seat=0;
+    for(const c of deck){ ids.push(c.id); if(c.rank===14) break; seat=(seat+1)%4; }
+    this.hakem=seat; this.all({t:'first',ids,hakem:seat});
+    await sl(3500+ids.length*350);
+    while(!this.dead&&Math.max(...this.scores)<this.target) await this.hand(sl);
+    if(this.dead) return;
+    const winner=this.scores[0]>=this.target?0:1;
+    this.all({t:'matchEnd',winner,scores:this.scores});
+    this.dead=true;
+  }
+  async hand(sl){
+    const h=this.hakem, deck=shuffle(makeDeck());
+    this.hands=[[],[],[],[]];
+    this.hands[h].push(...deck.splice(0,5));
+    const need=[13,13,13,13]; need[h]=8; let seat=h;
+    while(need.some(n=>n>0)){ if(need[seat]>0){ this.hands[seat].push(deck.shift()); need[seat]--; } seat=(seat+1)%4; }
+    for(let s=0;s<4;s++) this.send(s,{t:'hand',hakem:h,mine:this.hands[s].map(c=>c.id)});
+    await sl(3200); if(this.dead) return;
+    let trump; const first5=this.hands[h].slice(0,5);
+    if(!this.seats[h].bot){
+      this.send(h,{t:'pickTrump'});
+      const m=await this.ask(h,'trump');
+      trump=m&&Number.isInteger(m.suit)&&m.suit>=0&&m.suit<4?m.suit:aiPickTrumpLv(first5,'medium');
+    } else { await sl(1800); trump=aiPickTrumpLv(first5,'medium'); }
+    if(this.dead) return;
+    this.trump=trump; this.all({t:'trump',suit:trump});
+    await sl(3400);
+    const tricks=[0,0], played=new Set(); let leader=h;
+    while(tricks[0]<7&&tricks[1]<7){
+      const trick=[];
+      for(let i=0;i<4;i++){
+        if(this.dead) return;
+        const s=(leader+i)%4;
+        this.all({t:'turn',seat:s});
+        const led=trick.length?trick[0].card.suit:null;
+        let card=null;
+        if(this.seats[s].bot){ await sl(rnd(900,1600)); if(this.dead) return; card=aiChooseLv({hands:this.hands,trick,trump,played},s,'medium'); }
+        else{
+          for(;;){
+            const m=await this.ask(s,'play');
+            if(this.dead) return;
+            if(!m){ card=aiChooseLv({hands:this.hands,trick,trump,played},s,'medium'); break; }
+            const c=this.hands[s].find(x=>x.id===m.id);
+            if(c&&legalMoves(this.hands[s],led).includes(c)){ card=c; break; }
+            this.send(s,{t:'err',why:'illegal'});
+          }
+        }
+        this.hands[s].splice(this.hands[s].indexOf(card),1);
+        trick.push({seat:s,card}); played.add(card.id);
+        this.all({t:'played',seat:s,id:card.id});
+        await sl(600);
+      }
+      const w=trickWinner(trick,trump);
+      tricks[w%2]++;
+      this.all({t:'trickWin',seat:w,tricks});
+      await sl(2800);
+      leader=w;
+    }
+    const out=handOutcome(h,tricks);
+    this.scores[out.winner]+=this.mode==='speed'?1:out.points;
+    this.hakem=out.newHakem;
+    this.all({t:'handEnd',winner:out.winner,kot:out.kot,points:out.points,hakemWon:out.hakemWon,newHakem:out.newHakem,scores:this.scores});
+    await sl(5200);
+  }
+}
+FR.sendTo=(pid,msg)=>{
+  if(pid===0){ deliverLocal(msg); return; }
+  const pr=FR.peers.find(x=>x.player&&x.player.id===pid); if(pr) fsendDC(pr.dc,msg);
+};
+function hostStartGame(){
+  if(FR.role!=='host'||FR.phase!=='room'||FR.game||FR.busy) return;
+  if(!FR.pl.every(p=>p.seat>=0)){ toast('همه‌ی بازیکن‌ها باید روی صندلی بنشینند'); return; }
+  FR.room=new LRoom(SET.mode,FR.pl.map(p=>({pid:p.id,name:p.name,seat:p.seat})));
+  FR.gameRunning=true; fsendAll({t:'go'}); sendRosters();
+  startGameLocal();
+  FR.room.run().catch(e=>console.error(e));
+}
+function startGameLocal(){
+  if(FR.game) return;
+  FR.game=true; ONLINE=true; NET.q=[]; NET.waiters.splice(0); NET.me=0;
+  closePanel(); setLobAct(null); hideHint();
+  LB4.forEach(b=>b.visible=false);
+  for(let s=1;s<4;s++) busts[s].visible=true;
+  chair0.visible=true;
+  P.sitting=false; world.state='toChair'; setLobBody(); updateLobBtns();
+  sit();
+}
+function friendBack(){
+  FR.game=false; FR.gameRunning=false; ONLINE=false;
+  if(FR.room){ FR.room.dead=true; FR.room=null; }
+  if(FR.role==='guest'&&(!FR.gdc||FR.gdc.readyState!=='open')){ leaveLobby('ارتباط با میزبان قطع شد'); return; }
+  if(FR.role==='host') FR.pl.forEach(p=>{ p.seat=-1; p.ready=false; });
+  else fsendHost({t:'sit',seat:-1});
+  FR.mySeat=-1; P.sitting=false;
+  LB4.forEach(b=>{ b.visible=true; b.userData.body.visible=false; });
+  for(let s=1;s<4;s++) busts[s].visible=false;
+  chair0.visible=false;
+  P.x=(FR.id-1.5)*2.2; P.z=8; P.yaw=0; P.pitch=-0.05; P.moving=0;
+  mode='walk'; world.state='lounge'; setBody(); setLobBody(); updateLobBtns();
+  const wp=walkPose(); camera.position.copy(wp.pos); camera.quaternion.copy(wp.quat); camera.updateMatrixWorld(true);
+  shadowDirty=true; toast('به اتاق برگشتید؛ دوباره بنشینید تا بازی تازه‌ای شروع شود',3500);
+}
+
+// ---- per-frame ----
+const _lv=new V3();
+function projLabel(el,x,y,z,txt,vis){
+  if(!vis){ el.style.display='none'; return; }
+  _lv.set(x,y,z).project(camera);
+  if(_lv.z>1||_lv.z<-1){ el.style.display='none'; return; }
+  el.style.display='block'; if(el.textContent!==txt) el.textContent=txt;
+  el.style.transform=`translate(${(_lv.x*0.5+0.5)*innerWidth}px,${(-_lv.y*0.5+0.5)*innerHeight}px) translate(-50%,-100%)`;
+}
+function lobbyFrame(dt){
+  padSpin.rotation.y+=dt*1.3; padSpin2.rotation.y-=dt*0.9; padBeam.material.opacity=0.15+Math.sin(T*3)*0.05;
+  if(!FR.on){
+    const near=mode==='walk'&&world.state==='walk'&&!FR.busy&&Math.hypot(P.x-PAD.x,P.z-PAD.z)<1.9;
+    if(near&&actMode!=='pad') setLobAct('pad'); else if(!near&&actMode==='pad') setLobAct(null);
+    return;
+  }
+  const me=selfP();
+  if(me&&mode==='walk'){ me.x=P.x; me.z=P.z; me.yaw=P.yaw; }
+  // network tick
+  FR.acc+=dt;
+  if(FR.acc>=0.12){
+    FR.acc=0;
+    if(FR.role==='host'){
+      if(FR.phase==='yard'&&!FR.busy&&FR.pl.length&&FR.pl.every(p=>p.ready)&&FR.peers.every(pr=>pr.player)){
+        fsendAll({t:'phase',phase:'room'}); goRoomPhase();
+      }
+      sendRosters();
+    } else if(mode==='walk') fsendHost({t:'pos',x:+P.x.toFixed(2),z:+P.z.toFixed(2),yaw:+P.yaw.toFixed(2)});
+  }
+  if(me&&me.seat!==FR.mySeat&&FR.phase==='room'&&mode==='walk'){
+    FR.mySeat=me.seat;
+    if(me.seat>=0){ const sp=SEAT_POS[me.seat], r=3.05/3.5; P.x=sp.x*r; P.z=sp.z*r; P.yaw=Math.atan2(P.x,P.z); P.pitch=-0.14; P.sitting=true; }
+    else if(P.sitting){ const r=Math.hypot(P.x,P.z)||1; P.x*=4.7/r; P.z*=4.7/r; P.sitting=false; }
+  }
+  // other people
+  const k=Math.min(1,dt*8);
+  for(const p of FR.pl){
+    if(p.id===FR.id) continue;
+    const dx=p.tx-p.x, dz=p.tz-p.z, mv=Math.hypot(dx,dz);
+    p.x+=dx*k; p.z+=dz*k;
+    let dy=p.ty-p.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); p.yaw+=dy*k;
+    const seated=p.seat>=0&&FR.phase==='room';
+    if(!p.av) p.av=makeWalker(p.id);
+    p.av.visible=!seated&&mode==='walk';
+    p.av.position.set(p.x,0,p.z); p.av.rotation.y=p.yaw+Math.PI;
+    p.ph+=Math.min(mv,0.3)*dt*60; const sw=mv>0.02?Math.sin(p.ph)*0.6:0;
+    const lg=p.av.userData.legs; lg[0].rotation.x=sw; lg[1].rotation.x=-sw;
+  }
+  // chairs in the room
+  if(roomG&&roomG.visible&&LB4){
+    for(let a=0;a<4;a++){ const occ=FR.pl.find(p=>p.seat===a); LB4[a].userData.body.visible=!!occ&&occ.id!==FR.id&&mode==='walk'; }
+    const u=roomG.userData;
+    if(FR.light==='disco'){
+      const h=(T*0.12)%1;
+      u.neon.forEach((m,i)=>m.color.setHSL((h+i*0.17)%1,1,0.55));
+      u.bm.forEach((m,i)=>m.color.setHSL((h+0.5+i*0.13)%1,1,0.55));
+      u.beams.rotation.y+=dt*0.9; u.ball.rotation.y+=dt*1.5;
+      lamp.color.setHSL((h+0.3)%1,1,0.6); hemi.color.setHSL((h+0.7)%1,0.8,0.65);
+    }
+  }
+  // buttons
+  if(mode==='walk'){
+    let want=null;
+    if(FR.phase==='room'&&!FR.game&&!FR.busy){
+      if(P.sitting) want='stand';
+      else{ let bd=2.4; for(let a=0;a<4;a++){ if(FR.pl.some(p=>p.seat===a)) continue; const d=Math.hypot(P.x-SEAT_POS[a].x,P.z-SEAT_POS[a].z); if(d<bd){ bd=d; FR.nearSeat=a; want='sit'; } } }
+    }
+    if(want!==actMode) setLobAct(want);
+  }
+  if(me&&mode==='walk'){
+    for(const p of FR.pl){
+      if(p.id===FR.id){ p.label.style.display='none'; continue; }
+      const seated=p.seat>=0&&FR.phase==='room';
+      const px=seated?SEAT_POS[p.seat].x:p.x, pz=seated?SEAT_POS[p.seat].z:p.z;
+      projLabel(p.label,px,seated?3.4:2.45,pz,p.name+(p.ready&&FR.phase==='yard'?' ✅':''),true);
+    }
+  } else for(const p of FR.pl) p.label.style.display='none';
+  if(FR.phase==='yard') updateReadyBtn();
+}
+// buttons
+$('lobAct').onclick=()=>{
+  Snd.init(); Snd.click();
+  if(actMode==='pad') enterLobbyFlow();
+  else if(actMode==='sit'){ const a=FR.nearSeat; if(FR.role==='host'){ hostSit(selfP(),a); } else fsendHost({t:'sit',seat:a}); }
+  else if(actMode==='stand'){ if(FR.role==='host') hostSit(selfP(),-1); else fsendHost({t:'sit',seat:-1}); }
+};
+$('lobReady').onclick=()=>{
+  Snd.click(); const me=selfP(); if(!me) return;
+  FR.touched=true; me.ready=!me.ready; updateReadyBtn();
+  if(FR.role==='guest') fsendHost({t:'ready',v:me.ready});
+};
+$('lobInv').onclick=()=>{ Snd.click(); hostInvite(); };
+$('lobJoin').onclick=()=>{ Snd.click(); guestJoin(); };
+$('lobLight').onclick=()=>{ Snd.click(); applyLight(FR.light==='disco'?'bright':'disco'); toast(FR.light==='disco'?'🪩 نور دیسکو':'💡 نور روشن'); sendRosters(); };
+$('lobStart').onclick=()=>{ Snd.click(); hostStartGame(); };
+$('lobExit').onclick=async()=>{
+  Snd.click();
+  const ok=await askConfirm('<h2>خروج از لابی؟</h2>','خروج','ماندن');
+  if(ok) leaveLobby();
+};
+
 // ---------- game session (once seated you cannot leave until the match ends) ----------
 async function gameSession(){
   session.abort=false;
@@ -2326,7 +3014,7 @@ async function gameSession(){
   if(ONLINE){
     try{ await onlineSession(); }catch(e){ if(e instanceof Abort) return; console.error(e); }
     if(session.abort||session.id!==myId) return;
-    say(''); resetDeck(); standUp(); return;
+    say(''); resetDeck(); if(FR.on){ friendBack(); return; } standUp(); return;
   }
   try{
     while(true){
@@ -2362,6 +3050,7 @@ function abortGame(){
   ALL.forEach(c=>{ c.dealDelay=undefined; });
   const m=$('modal'); m.className=''; m.innerHTML='';
   resetDeck(); say('');
+  if(FR.on){ leaveLobby(); return; }
   standUp('بازی بی‌نتیجه پایان یافت. برای شروع دوباره به میز نزدیک شوید');
 }
 function askConfirm(html,yes,no){
@@ -2524,7 +3213,7 @@ function frame(now){
     updateWalk(dt); updateWorldLogic();
     const wp=walkPose(); camera.position.copy(wp.pos); camera.quaternion.copy(wp.quat); camera.updateMatrixWorld(true);
   } else if(mode==='trans'){ stepTrans(dt); }
-  updateDoor(dt);
+  updateDoor(dt); lobbyFrame(dt);
   updateShop(); updatePlace(); updateZones();
   if(beacon.visible){ ringM.scale.setScalar(1+Math.sin(T*3)*0.06); arrow.position.y=2.3+Math.sin(T*3)*0.12; arrow.rotation.y=T*1.5; beam.material.opacity=0.13+Math.sin(T*3)*0.04; }
   updateTweens(dt);
