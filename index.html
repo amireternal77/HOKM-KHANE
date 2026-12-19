@@ -2383,6 +2383,7 @@ function adDraw(ad,img){
   if(!ad){
     c.fillStyle='#ffd77a'; c.font='bold 60px Vazirmatn,Tahoma,sans-serif'; c.fillText('تبلیغات شما اینجا',w/2,h/2-8);
     c.fillStyle='#bcd'; c.font='26px Vazirmatn,Tahoma,sans-serif'; c.fillText('جای بنر تبلیغاتی',w/2,h/2+48);
+    if(ADV.err){ c.fillStyle='#ff9a9a'; c.font='18px Tahoma,sans-serif'; c.fillText('خطا: '+ADV.err,w/2,h-22,w-40); }
   } else {
     let x0=24;
     if(img){ try{ c.drawImage(img,20,20,160,160); x0=200; }catch(_){} }
@@ -2407,7 +2408,7 @@ async function adLoad(){          // ads come from Adivery; if anything fails th
     let img=null;
     if(ad.image){ img=await new Promise(r=>{ const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>r(i); i.onerror=()=>r(null); i.src=ad.image; }); }
     adDraw(ad,img); ADV.state=2;
-  }catch(e){ console.warn('ad failed',e); ADV.state=3; }
+  }catch(e){ console.warn('ad failed',e); ADV.state=3; ADV.err=String((e&&e.message)||e).slice(0,70); adDraw(null); }
 }
 const adBtn=document.createElement('button'); adBtn.id='adBtn'; adBtn.textContent='👆 مشاهده تبلیغ'; document.body.appendChild(adBtn);
 adBtn.onclick=()=>{ try{ if(ADV.ad&&ADV.ad.recordClick) ADV.ad.recordClick(); }catch(_){} };
@@ -2445,7 +2446,7 @@ async function wheelAdGate(){
     const ad=await Adv.requestRewardedAd(WHEEL.rewardPlace);
     await ad.show();
     return 'ok';
-  }catch(e){ console.warn('rewarded ad failed',e); return 'noad'; }
+  }catch(e){ console.warn('rewarded ad failed',e); WHEEL.err=String((e&&e.message)||e).slice(0,80); return 'noad'; }
 }
 let wheelBusy=false, wheelRot=0;
 function openWheel(){
@@ -2465,7 +2466,7 @@ function openWheel(){
     if(wheelBusy) return; wheelBusy=true; go.disabled=true; $('whX').disabled=true; Snd.click();
     $('whInfo').textContent='در حال آماده‌سازی تبلیغ…';
     const r=await wheelAdGate();
-    if(r==='noad') toast('تبلیغ در دسترس نبود؛ این بار رایگان',2500);
+    if(r==='noad') toast('تبلیغ در دسترس نبود؛ رایگان. خطا: '+(WHEEL.err||'-'),6000);
     wheelUse();
     const i=wheelPick(), n=WHEEL.prizes.length, seg=360/n, center=(i+0.5)*seg, jit=(Math.random()-0.5)*seg*0.7;
     wheelRot=Math.ceil(wheelRot/360)*360+360*5+(360-center)+jit;
