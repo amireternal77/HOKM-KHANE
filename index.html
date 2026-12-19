@@ -15,7 +15,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;height:100%;background:#0b1a12;overflow:hidden;font-family:Vazirmatn,"Noto Naskh Arabic",Tahoma,"Segoe UI",system-ui,sans-serif;color:#f4efe6;touch-action:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
-#hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 8px) 8px 0}
+#hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 8px) calc(8px + env(safe-area-inset-right)) 0 calc(8px + env(safe-area-inset-left))}
 #score{margin:0 auto;max-width:380px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(10,20,14,.62);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:2px 10px}
 #score .team{display:flex;align-items:center;gap:5px;font-size:12px}
 #score .team b{font-size:16px;color:#ffd54a;min-width:14px;text-align:center}
@@ -27,7 +27,7 @@ html,body{margin:0;height:100%;background:#0b1a12;overflow:hidden;font-family:Va
 #hakemTxt:before{content:"·";margin-inline-end:6px}
 #msg{margin:3px auto 0;width:fit-content;max-width:70vw;text-align:center;font-size:12px;background:rgba(0,0,0,.4);border-radius:10px;padding:2px 10px}
 #msg:empty{display:none}
-.ctl{position:fixed;left:10px;z-index:5;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(10,20,14,.7);color:#fff;font-size:18px;padding:0}
+.ctl{position:fixed;left:calc(10px + env(safe-area-inset-left));z-index:5;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(10,20,14,.7);color:#fff;font-size:18px;padding:0}
 #pauseBtn{top:calc(env(safe-area-inset-top) + 10px)}
 #muteBtn{top:calc(env(safe-area-inset-top) + 56px)}
 #labels{position:fixed;inset:0;pointer-events:none}
@@ -120,10 +120,10 @@ input[type=range]{width:130px;accent-color:#d4af37}
 
 /* ---------- world HUD ---------- */
 body:not(.ingame) #hud,body:not(.ingame) #labels{display:none}
-#setBtn{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 8px);z-index:12;width:40px;height:40px;border-radius:50%;border:2px solid #d4af37;background:rgba(11,34,80,.85);color:#ffd77a;font-size:21px;padding:0;line-height:1}
+#setBtn{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 8px);z-index:12;width:40px;height:40px;border-radius:50%;border:2px solid #d4af37;background:rgba(11,34,80,.85);color:#ffd77a;font-size:21px;padding:0;line-height:1}
 #joy{position:fixed;left:0;bottom:0;width:46vw;height:64vh;z-index:4;touch-action:none;display:none}
 body.walk #joy{display:block}
-#joyBase{position:absolute;left:28px;bottom:28px;width:112px;height:112px;border-radius:50%;border:2px solid rgba(255,215,122,.5);background:rgba(11,34,80,.28);opacity:.55}
+#joyBase{position:absolute;left:calc(28px + env(safe-area-inset-left));bottom:28px;width:112px;height:112px;border-radius:50%;border:2px solid rgba(255,215,122,.5);background:rgba(11,34,80,.28);opacity:.55}
 #joyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(255,215,122,.65);border:2px solid #d4af37}
 #hint{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);max-width:68vw;text-align:center;font-size:14px;line-height:1.7;background:rgba(8,22,56,.82);border:1px solid #d4af37;border-radius:14px;padding:5px 14px;z-index:6;pointer-events:none;opacity:0;transition:opacity .4s}
 #hint.show{opacity:1}
@@ -140,19 +140,19 @@ body:not(.walk) #hint,body:not(.walk) #act{display:none}
 .btns button.l1{background:linear-gradient(180deg,#3aa65a,#1b6a36)}
 .btns button.l2{background:linear-gradient(180deg,#d5a02a,#8a5f10)}
 .btns button.l3{background:linear-gradient(180deg,#c9453f,#7d1d1d)}
-#money{position:fixed;right:58px;top:calc(env(safe-area-inset-top) + 13px);z-index:12;height:30px;min-width:96px;box-sizing:border-box;padding:0 12px 0 40px;direction:ltr;display:flex;align-items:center;justify-content:center;
+#money{position:fixed;right:calc(58px + env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 13px);z-index:12;height:30px;min-width:96px;box-sizing:border-box;padding:0 12px 0 40px;direction:ltr;display:flex;align-items:center;justify-content:center;
   background:linear-gradient(180deg,rgba(170,176,188,.52),rgba(110,116,130,.5));border:1px solid rgba(255,255,255,.28);border-radius:16px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
   box-shadow:0 2px 8px rgba(0,0,0,.35),inset 0 1px 2px rgba(255,255,255,.25),0 0 10px rgba(190,196,210,.18);pointer-events:none}
 #money .coin{position:absolute;left:-9px;top:50%;width:44px;height:44px;margin-top:-22px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
 #money b{font-size:16px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);font-weight:bold;letter-spacing:.3px}
 #money.bump .coin{animation:coinb .6s ease-out}
 @keyframes coinb{30%{transform:scale(1.28) rotate(-12deg)}100%{transform:none}}
-.plus{position:fixed;right:70px;top:calc(env(safe-area-inset-top) + 48px);z-index:13;color:#ffe27a;font-weight:bold;font-size:18px;text-shadow:0 1px 3px #000;pointer-events:none;animation:plusUp 1.6s ease-out forwards}
+.plus{position:fixed;right:calc(70px + env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 48px);z-index:13;color:#ffe27a;font-weight:bold;font-size:18px;text-shadow:0 1px 3px #000;pointer-events:none;animation:plusUp 1.6s ease-out forwards}
 @keyframes plusUp{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-26px)}}
 .panel .gold{color:#ffd77a;font-weight:bold;font-size:18px}
 .panel .tut{text-align:right;font-size:15px;line-height:2}
 .panel .pg{font-size:12px;opacity:.7;margin-top:4px}
-#bagBtn{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 56px);z-index:12;width:40px;height:40px;border-radius:50%;border:2px solid #d4af37;background:rgba(11,34,80,.85);color:#ffd77a;font-size:20px;padding:0;line-height:1;display:none}
+#bagBtn{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 56px);z-index:12;width:40px;height:40px;border-radius:50%;border:2px solid #d4af37;background:rgba(11,34,80,.85);color:#ffd77a;font-size:20px;padding:0;line-height:1;display:none}
 #bagBtn i{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:11px;background:#d4af37;color:#1a1200;border-radius:9px;min-width:16px;height:16px;line-height:16px;font-weight:bold}
 body.walk #bagBtn{display:block}
 body.placing #bagBtn{display:none}
@@ -186,11 +186,13 @@ body.lobby #lobLabels{display:block}
 body.lob-yard #lobReady{display:block}
 #lobReady.ok{background:linear-gradient(180deg,#25c25e,#127a38);border-color:#6bff9a;box-shadow:0 0 16px #2dff7a}
 #lobReady.no{background:linear-gradient(180deg,#d34545,#8a1c1c);border-color:#ff8a8a;box-shadow:0 0 16px #ff4a4a}
-.lobBtn{position:fixed;right:10px;width:40px;height:40px;border-radius:50%;font-size:19px;padding:0;line-height:1;display:none}
+.lobBtn{position:fixed;right:calc(10px + env(safe-area-inset-right));width:40px;height:40px;border-radius:50%;font-size:19px;padding:0;line-height:1;display:none}
 body.lobby .lobBtn{display:block}
+.lobBtn.wide{width:auto;border-radius:20px;padding:0 14px;font-size:14px;white-space:nowrap}
+.panel button.full+button.full{margin-top:6px}
 body.lobby #bagBtn,body.lobby #buy{display:none!important}
 body:not(.walk) #lobAct,body:not(.walk) #lobReady,body:not(.walk) #lobStart,body:not(.walk) .lobBtn{display:none!important}
-#exitBtn{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 56px);z-index:12;width:40px;height:40px;border-radius:50%;border:2px solid #d4af37;background:rgba(90,20,24,.88);color:#fff;font-size:19px;padding:0;line-height:1}
+#exitBtn{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 56px);z-index:12;width:40px;height:40px;border-radius:50%;border:2px solid #d4af37;background:rgba(90,20,24,.88);color:#fff;font-size:19px;padding:0;line-height:1}
 body:not(.ingame) #exitBtn{display:none}
 #confirm{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);z-index:26;padding:16px}
 #confirm.show{display:flex}
@@ -266,8 +268,8 @@ body:not(.ingame) #exitBtn{display:none}
 <button id="lobReady">آماده‌ای؟</button>
 <button id="lobStart">▶ شروع بازی</button>
 <button id="lobExit" class="lobBtn" style="top:calc(env(safe-area-inset-top) + 56px)" title="خروج از لابی">🚪</button>
-<button id="lobInv" class="lobBtn" style="top:calc(env(safe-area-inset-top) + 102px)" title="دعوت دوست">➕</button>
-<button id="lobJoin" class="lobBtn" style="top:calc(env(safe-area-inset-top) + 148px)" title="پیوستن با کد">🔗</button>
+<button id="lobInv" class="lobBtn wide" style="top:calc(env(safe-area-inset-top) + 102px)" title="تشکیل اتاق">🏠 تشکیل اتاق</button>
+<button id="lobJoin" class="lobBtn wide" style="top:calc(env(safe-area-inset-top) + 148px)" title="ورود به اتاق دوستان">🔍 ورود به اتاق دوستان</button>
 <button id="lobLight" class="lobBtn" style="top:calc(env(safe-area-inset-top) + 102px)" title="نور اتاق">💡</button>
 
 <script type="module">
@@ -568,6 +570,12 @@ const Snd=(()=>{
   };
 })();
 document.addEventListener('pointerdown',()=>Snd.init(),{once:false,passive:true});
+document.addEventListener('pointerup',()=>{
+  const d=document.documentElement;
+  if(!document.fullscreenElement&&d.requestFullscreen&&!matchMedia('(display-mode: fullscreen)').matches&&!matchMedia('(display-mode: standalone)').matches){
+    d.requestFullscreen({navigationUI:'hide'}).then(()=>{ try{ screen.orientation.lock('landscape').catch(()=>{}); }catch(_){} }).catch(()=>{});
+  }
+},{passive:true});
 
 // ---------- constants ----------
 const CW=0.63, CH=0.88;
@@ -675,7 +683,7 @@ const dummy=new THREE.Object3D();
 const tmpC=new THREE.Color();
 const TREES=[];
 const FOREST=[]; let LITE_ON=false;
-const DECOR=[];   // decorative instanced meshes (bushes, rocks, flowers): thinned or hidden on lower quality
+const ROOMHIDE=[]; const DECOR=[];   // decorative instanced meshes (bushes, rocks, flowers): thinned or hidden on lower quality
 const HW=22, HD=15, HZ0=28, HH=3.8, DOOR_W=2.0, DOOR_H=2.7, HZC=HZ0+HD/2, HZ1=HZ0+HD;
 function blockedZone(x,z){
   if(x>-(HW/2+4)&&x<(HW/2+4)&&z>HZ0-3&&z<HZ1+3) return true;
@@ -1179,8 +1187,8 @@ const shopIn=new THREE.Group(); shopG.add(shopIn);
     g.font='bold 54px Arial,sans-serif'; g.fillText('⬆',w/2,42);
     g.font='bold 40px Vazirmatn,Tahoma,sans-serif'; g.fillText('حاکم شاپ',w/2,96); g.font='bold 28px Vazirmatn,Tahoma,sans-serif'; g.fillText('۴۹ متر',w/2,134);
   });
-  const sb=new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.62),new THREE.MeshBasicMaterial({map:dir,color:0xeeeeee})); sb.rotation.y=Math.PI/2; sb.position.set(-7.6,1.7,-2.2); scene.add(sb);
-  const sps=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.07,1.9,8),postM); sps.position.set(-7.72,0.95,-2.2); scene.add(sps);
+  const sb=new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.62),new THREE.MeshBasicMaterial({map:dir,color:0xeeeeee})); sb.rotation.y=Math.PI/2; sb.position.set(-7.6,1.7,-2.2); scene.add(sb); ROOMHIDE.push(sb);
+  const sps=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.07,1.9,8),postM); sps.position.set(-7.72,0.95,-2.2); scene.add(sps); ROOMHIDE.push(sps);
 }
 // shop display: each model stands on the floor with a price sign above it
 const SHOP_ITEMS=[], shopSigns=[];
@@ -1223,8 +1231,10 @@ function updateZones(){
   houseIn.visible=c.x>-HW/2-2&&c.x<HW/2+2&&c.z>HZ0-5&&c.z<HZ1+2;
   shopIn.visible=c.x<-38&&c.x>-62&&Math.abs(c.z)<12;
   const deep=(c.x>-HW/2+1&&c.x<HW/2-1&&c.z>HZ0+3.5&&c.z<HZ1)||(c.x<SH.x1-3&&c.x>SH.x0&&Math.abs(c.z)<SH.z1);
-  for(const m of FOREST) m.visible=!deep;
-  for(const m of DECOR) m.visible=decorOn&&!deep;
+  const rv=!!(roomG&&roomG.visible);
+  for(const m of FOREST) m.visible=!deep&&!rv;
+  for(const m of DECOR) m.visible=decorOn&&!deep&&!rv;
+  for(const m of ROOMHIDE) m.visible=!rv;
   const z=nearH?'house':nearS?'shop':'none';
   if(z!==lightZone) setLightZone(z);
 }
@@ -2544,7 +2554,7 @@ async function enterLobbyFlow(){
   const wp=walkPose(); camera.position.copy(wp.pos); camera.quaternion.copy(wp.quat); camera.updateMatrixWorld(true);
   await fadeIn();
   FR.busy=false;
-  showHint('منتظر دوستان باشید. با دکمه‌ی ➕ بالا کد دعوت بسازید',8000);
+  showHint('یک نفر «تشکیل اتاق» بزند، بقیه «ورود به اتاق دوستان» را بزنند',9000);
 }
 function closeRTC(){
   for(const pr of FR.peers){ try{ pr.dc&&pr.dc.close(); }catch(_){} try{ pr.pc&&pr.pc.close(); }catch(_){} }
@@ -2556,7 +2566,7 @@ async function leaveLobby(msg){
   if(!FR.on||FR.busy) return; FR.busy=true;
   if(FR.role==='host') fsendAll({t:'bye'});
   else fsendHost({t:'bye'});
-  setTimeout(closeRTC,150);
+  setTimeout(closeRTC,150); if(FR.roomOpen) closeRoomAd(); else mqClose();
   if(FR.room){ FR.room.dead=true; FR.room=null; }
   closePanel(); const mm=$('confirm'); mm.className=''; mm.innerHTML='';
   await fadeOut(600);
@@ -2576,6 +2586,7 @@ async function goRoomPhase(){
   if(FR.busy) return; FR.busy=true;
   closePanel(); setLobAct(null);
   await fadeOut();
+  if(FR.roomOpen) closeRoomAd();
   FR.phase='room'; FR.mySeat=-1; FR.touched=false; FR.pl.forEach(p=>{ p.ready=false; p.seat=-1; });
   lobbyG.visible=false; roomG.visible=true; LB.on=false;
   XW.length=0; XW.push(...XW_ROOM);
@@ -2732,6 +2743,7 @@ async function guestJoin(){
 function guestOpen(pc,dc){
   closePanel();
   if(!FR.on||FR.phase!=='yard'||FR.peers.length){ try{pc.close();}catch(_){} return; }
+  if(FR.roomOpen) closeRoomAd(); else mqClose();
   FR.role='guest'; FR.gpc=pc; FR.gdc=dc; FR.gotRoster=false;
   FR.pl.forEach(dropPlayer); FR.pl=[];
   fsendDC(dc,{t:'hi',name:SAVE.name||'دوست'});
@@ -2767,6 +2779,142 @@ function applyRoster(m){
   for(const p of FR.pl.slice()) if(!seen.has(p.id)){ dropPlayer(p); FR.pl.splice(FR.pl.indexOf(p),1); }
   if(m.light!==FR.light&&FR.phase==='room') applyLight(m.light); else FR.light=m.light;
   FR.gameRunning=!!m.game;
+}
+
+// ---- automatic rooms: tiny MQTT client on a free public broker (only used to introduce the phones to each other) ----
+const MQ_NS='hokmkhane77/', MQ_URLS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const MQ={ws:null,ready:false,opening:null,onRoom:null,onSig:null,ping:null,pid:1};
+const mqCat=(a,b)=>{ const o=new Uint8Array(a.length+b.length); o.set(a,0); o.set(b,a.length); return o; };
+const mqStr=s=>{ const b=new TextEncoder().encode(s); return mqCat(new Uint8Array([b.length>>8,b.length&255]),b); };
+const mqLen=n=>{ const o=[]; do{ let d=n%128; n=Math.floor(n/128); if(n>0) d|=128; o.push(d); }while(n>0); return new Uint8Array(o); };
+const mqPkt=(h,body)=>mqCat(mqCat(new Uint8Array([h]),mqLen(body.length)),body);
+function mqParse(buf,on){
+  for(;;){
+    if(buf.length<2) return buf;
+    let i=1,mult=1,len=0,d;
+    do{ if(i>=buf.length) return buf; d=buf[i++]; len+=(d&127)*mult; mult*=128; }while(d&128);
+    if(buf.length<i+len) return buf;
+    on(buf[0],buf.subarray(i,i+len));
+    buf=buf.slice(i+len);
+  }
+}
+function mqDecodePub(h,p){
+  const tl=(p[0]<<8)|p[1], topic=new TextDecoder().decode(p.subarray(2,2+tl)), qos=(h>>1)&3, off=2+tl+(qos?2:0);
+  return {topic,text:new TextDecoder().decode(p.subarray(off))};
+}
+function mqTry(url){
+  return new Promise((res,rej)=>{
+    let ws; try{ ws=new WebSocket(url,'mqtt'); }catch(e){ return rej(e); }
+    ws.binaryType='arraybuffer'; let done=false, buf=new Uint8Array(0);
+    const to=setTimeout(()=>{ if(!done){ done=true; try{ws.close();}catch(_){} rej(new Error('timeout')); } },7000);
+    ws.onopen=()=>{
+      const body=mqCat(mqCat(mqCat(mqStr('MQTT'),new Uint8Array([4,2,0,30])),mqStr('hk'+Math.random().toString(36).slice(2,10))),new Uint8Array(0));
+      ws.send(mqPkt(0x10,body));
+    };
+    ws.onmessage=e=>{
+      buf=mqParse(mqCat(buf,new Uint8Array(e.data)),(h,p)=>{
+        const t=h>>4;
+        if(t===2){ if(p[1]===0&&!done){ done=true; clearTimeout(to); MQ.ws=ws; MQ.ready=true; MQ.ping=setInterval(()=>{ try{ ws.send(new Uint8Array([0xC0,0])); }catch(_){} },15000); res(); } else if(!done){ done=true; clearTimeout(to); rej(new Error('refused')); } }
+        else if(t===3){ const m=mqDecodePub(h,p); if(!m.topic.startsWith(MQ_NS)) return; const t2=m.topic.slice(MQ_NS.length);
+          let j=null; try{ j=m.text?JSON.parse(m.text):null; }catch(_){}
+          if(t2.startsWith('rooms/')){ if(MQ.onRoom) MQ.onRoom(t2.slice(6),j); } else if(t2.startsWith('sig/')){ if(MQ.onSig) MQ.onSig(t2.slice(4),j); } }
+      });
+    };
+    ws.onerror=()=>{ if(!done){ done=true; clearTimeout(to); rej(new Error('err')); } };
+    ws.onclose=()=>{ if(!done){ done=true; clearTimeout(to); rej(new Error('closed')); } else if(MQ.ws===ws){ MQ.ready=false; MQ.ws=null; clearInterval(MQ.ping); } };
+  });
+}
+function mqOpen(){
+  if(MQ.ready) return Promise.resolve();
+  if(MQ.opening) return MQ.opening;
+  MQ.opening=(async()=>{ try{ for(const u of MQ_URLS){ try{ await mqTry(u); return; }catch(e){} } throw new Error('mq'); } finally{ MQ.opening=null; } })();
+  return MQ.opening;
+}
+function mqSub(t){ if(!MQ.ready) return; MQ.pid=(MQ.pid%60000)+1; MQ.ws.send(mqPkt(0x82,mqCat(mqCat(new Uint8Array([MQ.pid>>8,MQ.pid&255]),mqStr(MQ_NS+t)),new Uint8Array([0])))); }
+function mqPub(t,txt,retain){ if(!MQ.ready) return; try{ MQ.ws.send(mqPkt(0x30|(retain?1:0),mqCat(mqStr(MQ_NS+t),new TextEncoder().encode(txt)))); }catch(_){} }
+function mqClose(){ MQ.onRoom=null; MQ.onSig=null; clearInterval(MQ.ping); const ws=MQ.ws; MQ.ws=null; MQ.ready=false; try{ if(ws) ws.close(); }catch(_){} }
+
+FR.mqPend={}; FR.roomId=null; FR.roomOpen=false; FR.adT=null;
+function adRoom(){
+  if(!MQ.ready||!FR.roomId) return;
+  const open=FR.roomOpen&&FR.on&&FR.role==='host'&&FR.phase==='yard'&&FR.peers.length<3;
+  mqPub('rooms/'+FR.roomId,open?J({id:FR.roomId,name:SAVE.name||'میزبان',n:FR.pl.length}):'',true);
+}
+function closeRoomAd(){
+  clearInterval(FR.adT); FR.adT=null;
+  if(FR.roomId&&MQ.ready) mqPub('rooms/'+FR.roomId,'',true);
+  FR.roomOpen=false; FR.roomId=null; FR.mqPend={};
+  setTimeout(mqClose,250);
+}
+async function hostOfferFor(gid){
+  const pc=new RTCPeerConnection(RTC_CFG), dc=pc.createDataChannel('hokm'), pr={pc,dc,player:null,gid};
+  dc.onopen=()=>{ delete FR.mqPend[gid]; onPeerOpen(pr); setTimeout(adRoom,100); };
+  dc.onmessage=e=>onHostMsg(pr,e.data); dc.onclose=()=>{ peerGone(pr); setTimeout(adRoom,100); };
+  FR.mqPend[gid]=pr;
+  setTimeout(()=>{ if(FR.mqPend[gid]===pr&&!pr.player){ delete FR.mqPend[gid]; try{pc.close();}catch(_){} } },45000);
+  await pc.setLocalDescription(await pc.createOffer()); await gather(pc);
+  mqPub('sig/'+gid,J({t:'offer',code:await packCode(pc.localDescription)}));
+}
+function manualBtns(){ return `<div class="btns"><button id="rmManual" class="alt">اتصال دستی با کد</button><button id="rmX" class="alt">بستن</button></div>`; }
+async function hostOpenRoom(){
+  if(FR.role!=='host'||FR.phase!=='yard') return;
+  if(typeof RTCPeerConnection==='undefined'){ toast('مرورگر شما از اتصال مستقیم پشتیبانی نمی‌کند'); return; }
+  if(FR.roomOpen){ openPanel(`<h2>🏠 اتاق شما باز است</h2><div class="small">دوستانتان در لابی خودشان «ورود به اتاق دوستان» را بزنند و اتاق شما را ببینند.<br>وقتی همه آمدند، دکمه‌ی «آماده» را بزنید.</div>${manualBtns()}`); wireManual('host'); return; }
+  openPanel('<h2>🏠 تشکیل اتاق</h2><div class="small">در حال اتصال به شبکه…</div>');
+  try{ await mqOpen(); }
+  catch(e){ openPanel(`<h2>اتصال به شبکه ممکن نشد</h2><div class="small">اینترنت گوشی (یا هات‌اسپات) را بررسی کنید. اگر اینترنت ندارید با «اتصال دستی» کد رد و بدل کنید.</div>${manualBtns()}`); wireManual('host'); return; }
+  FR.roomId=String(Math.floor(1000+Math.random()*9000)); FR.roomOpen=true;
+  MQ.onSig=(id,m)=>{
+    if(id!==FR.roomId||!m) return;
+    if(m.t==='join'){ if(FR.phase!=='yard'||!m.gid||FR.mqPend[m.gid]||FR.peers.length+Object.keys(FR.mqPend).length>=3) return; hostOfferFor(String(m.gid)).catch(()=>{}); }
+    else if(m.t==='answer'){ const pr=FR.mqPend[m.gid]; if(pr) unpackCode(m.code).then(a=>pr.pc.setRemoteDescription(a)).catch(()=>{}); }
+  };
+  mqSub('sig/'+FR.roomId); adRoom(); FR.adT=setInterval(adRoom,8000);
+  openPanel(`<h2>🏠 اتاق شما باز شد ✓</h2><div class="small">دوستانتان در لابی خودشان «🔍 ورود به اتاق دوستان» را بزنند و اتاق شما را ببینند.<br>وقتی همه آمدند، دکمه‌ی «آماده» را بزنید.</div>${manualBtns()}`); wireManual('host');
+}
+function wireManual(who){
+  const x=$('rmX'), m=$('rmManual');
+  if(x) x.onclick=closePanel;
+  if(m) m.onclick=()=>{ closePanel(); who==='host'?hostInvite():guestJoin(); };
+}
+async function guestPeer(code){
+  const offer=await unpackCode(code); if(offer.type!=='offer') throw new Error('bad');
+  const pc=new RTCPeerConnection(RTC_CFG);
+  pc.ondatachannel=e=>{ const dc=e.channel; dc.onopen=()=>guestOpen(pc,dc); dc.onmessage=ev=>onGuestMsg(ev.data); dc.onclose=()=>guestClosed(dc); };
+  await pc.setRemoteDescription(offer); await pc.setLocalDescription(await pc.createAnswer()); await gather(pc);
+  return {pc,code:await packCode(pc.localDescription)};
+}
+async function guestBrowse(){
+  if(typeof RTCPeerConnection==='undefined'){ toast('مرورگر شما از اتصال مستقیم پشتیبانی نمی‌کند'); return; }
+  openPanel('<h2>🔍 ورود به اتاق دوستان</h2><div class="small">در حال اتصال به شبکه…</div>');
+  try{ await mqOpen(); }
+  catch(e){ openPanel(`<h2>اتصال به شبکه ممکن نشد</h2><div class="small">اینترنت گوشی (یا هات‌اسپات) را بررسی کنید. اگر اینترنت ندارید با «اتصال دستی» کد رد و بدل کنید.</div>${manualBtns()}`); wireManual('guest'); return; }
+  const rooms=new Map(); let joining=null;
+  MQ.onRoom=(id,m)=>{ if(m&&m.id) rooms.set(id,{...m,seen:Date.now()}); else rooms.delete(id); };
+  mqSub('rooms/+');
+  const render=()=>{
+    if(!$('rmList')&&!$('rmWait')) return false;
+    if(joining) return true;
+    const now=Date.now(); for(const [k,v] of rooms) if(now-v.seen>22000) rooms.delete(k);
+    const el=$('rmList'); if(!el) return true;
+    el.innerHTML=rooms.size?[...rooms.values()].map(r=>`<button class="full" data-r="${r.id}">اتاقِ ${r.name} · ${faDigits(r.n)} از ۴</button>`).join(''):'<div class="small">هنوز اتاقی پیدا نشد… از دوستتان بخواهید «🏠 تشکیل اتاق» را بزند.</div>';
+    return true;
+  };
+  openPanel(`<h2>🔍 ورود به اتاق دوستان</h2><div id="rmList"></div>${manualBtns()}`); wireManual('guest'); render();
+  const tm=setInterval(()=>{ if(!render()) clearInterval(tm); },1000);
+  $('modal').onclick=e=>{
+    const b=e.target.closest('button[data-r]'); if(!b||joining) return;
+    const r=rooms.get(b.dataset.r); if(!r) return; Snd.click();
+    const gid='g'+Math.random().toString(36).slice(2,9); joining=gid;
+    openPanel(`<h2>در حال ورود…</h2><div id="rmWait" class="small">اتصال به اتاقِ ${r.name}</div><div class="btns"><button id="rmX" class="alt">لغو</button></div>`);
+    $('rmX').onclick=()=>{ joining=null; clearInterval(tm); closePanel(); };
+    MQ.onSig=async(id,m)=>{
+      if(id!==gid||!m||m.t!=='offer') return;
+      try{ const g=await guestPeer(m.code); mqPub('sig/'+r.id,J({t:'answer',gid,code:g.code})); }catch(e){ if(joining===gid){ const w=$('rmWait'); if(w) w.textContent='اتصال ناموفق بود. دوباره امتحان کنید.'; } }
+    };
+    mqSub('sig/'+gid); mqPub('sig/'+r.id,J({t:'join',gid,name:SAVE.name||'دوست'}));
+    setTimeout(()=>{ if(joining===gid&&!FR.gdc){ const w=$('rmWait'); if(w) w.textContent='اتصال برقرار نشد (شاید اینترنت یا فیلترینگ). با «اتصال دستی» امتحان کنید.'; } },40000);
+  };
 }
 
 // ---- host-run match (same rules and protocol as the online server) ----
@@ -2997,8 +3145,8 @@ $('lobReady').onclick=()=>{
   FR.touched=true; me.ready=!me.ready; updateReadyBtn();
   if(FR.role==='guest') fsendHost({t:'ready',v:me.ready});
 };
-$('lobInv').onclick=()=>{ Snd.click(); hostInvite(); };
-$('lobJoin').onclick=()=>{ Snd.click(); guestJoin(); };
+$('lobInv').onclick=()=>{ Snd.click(); hostOpenRoom(); };
+$('lobJoin').onclick=()=>{ Snd.click(); guestBrowse(); };
 $('lobLight').onclick=()=>{ Snd.click(); applyLight(FR.light==='disco'?'bright':'disco'); toast(FR.light==='disco'?'🪩 نور دیسکو':'💡 نور روشن'); sendRosters(); };
 $('lobStart').onclick=()=>{ Snd.click(); hostStartGame(); };
 $('lobExit').onclick=async()=>{
