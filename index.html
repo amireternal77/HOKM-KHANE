@@ -170,6 +170,11 @@ body.placing #placeUI{display:flex}
 .btns button.slot.empty{opacity:.45;border-style:dashed;background:rgba(255,255,255,.06)}
 .btns button.small{min-height:40px;font-size:14px}
 
+#wheelBtn{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 102px);z-index:12;width:40px;height:40px;border-radius:50%;border:2px solid #d4af37;background:rgba(11,34,80,.85);font-size:20px;padding:0;line-height:1;display:none}
+body.walk:not(.lobby):not(.placing) #wheelBtn{display:block}
+#adBtn{position:fixed;left:50%;bottom:calc(13vh + 70px);transform:translateX(-50%);z-index:7;display:none;padding:8px 20px;border-radius:16px;border:2px solid #ffd77a;background:rgba(11,34,80,.9);color:#fff7dc;font-family:inherit;font-size:15px}
+#adBtn.show{display:block}
+body:not(.walk) #adBtn{display:none!important}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40}
 #fade.on{opacity:1;pointer-events:auto}
 @keyframes lightup{0%{filter:brightness(0)}35%{filter:brightness(2.4) saturate(.4)}100%{filter:none}}
@@ -2368,14 +2373,115 @@ async function onlineSession(){
   }
 }
 // ---- ad banner on the empty Hakem Shop wall (placeholder until a real ad network is hooked in) ----
-const AD_IMAGE_URL='';   // later: a banner image URL, or call setAdTexture(canvasOrImage)
-const adMesh=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.0),new THREE.MeshBasicMaterial({map:canvasTex(640,200,(c,w,h)=>{
+const ADV={app:'08526e1a-0976-46da-8ab7-bcf98bad17eb',place:'fd378299-d82f-4bc4-83bf-8f321dc83319',sdk:'https://cdn.jsdelivr.net/npm/adivery-js@1.0.6/dist/adivery.mjs',state:0,ad:null,shown:false};
+const adCv=document.createElement('canvas'); adCv.width=640; adCv.height=200;
+const adTex=new THREE.CanvasTexture(adCv); adTex.colorSpace=THREE.SRGBColorSpace;
+function adDraw(ad,img){
+  const c=adCv.getContext('2d'), w=640, h=200;
   c.fillStyle='#0b2250'; c.fillRect(0,0,w,h); c.strokeStyle='#d4af37'; c.lineWidth=8; c.strokeRect(6,6,w-12,h-12);
-  c.fillStyle='#ffd77a'; c.font='bold 64px Vazirmatn,Tahoma,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('تبلیغات شما اینجا',w/2,h/2-8);
-  c.fillStyle='#bcd'; c.font='28px Vazirmatn,Tahoma,sans-serif'; c.fillText('جای بنر تبلیغاتی ۳٫۲ × ۱ متر',w/2,h/2+50); })}));
+  c.textAlign='center'; c.textBaseline='middle';
+  if(!ad){
+    c.fillStyle='#ffd77a'; c.font='bold 60px Vazirmatn,Tahoma,sans-serif'; c.fillText('تبلیغات شما اینجا',w/2,h/2-8);
+    c.fillStyle='#bcd'; c.font='26px Vazirmatn,Tahoma,sans-serif'; c.fillText('جای بنر تبلیغاتی',w/2,h/2+48);
+  } else {
+    let x0=24;
+    if(img){ try{ c.drawImage(img,20,20,160,160); x0=200; }catch(_){} }
+    c.textAlign=x0>24?'left':'center'; const cx=x0>24?x0:w/2;
+    c.fillStyle='#ffd77a'; c.font='bold 40px Vazirmatn,Tahoma,sans-serif'; c.fillText(String(ad.headline||'').slice(0,28),cx,62,w-cx-20);
+    c.fillStyle='#e8eefc'; c.font='26px Vazirmatn,Tahoma,sans-serif'; c.fillText(String(ad.description||'').slice(0,46),cx,112,w-cx-20);
+    c.fillStyle='#8fd0e8'; c.font='22px Vazirmatn,Tahoma,sans-serif'; c.fillText(String(ad.advertiser||''),cx,160,w-cx-20);
+    c.fillStyle='rgba(255,255,255,.6)'; c.font='18px Tahoma,sans-serif'; c.textAlign='right'; c.fillText('تبلیغ',w-20,28);
+  }
+  adTex.needsUpdate=true;
+}
+adDraw(null);
+const adMesh=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.0),new THREE.MeshBasicMaterial({map:adTex}));
 adMesh.position.set(-44.21,1.9,-3.7); adMesh.rotation.y=-Math.PI/2; shopIn.add(adMesh);
-function setAdTexture(img){ const t=new THREE.Texture(img); t.colorSpace=THREE.SRGBColorSpace; t.needsUpdate=true; adMesh.material.map=t; adMesh.material.needsUpdate=true; }
-if(AD_IMAGE_URL){ const im=new Image(); im.crossOrigin='anonymous'; im.onload=()=>setAdTexture(im); im.src=AD_IMAGE_URL; }
+async function adLoad(){          // ads come from Adivery; if anything fails the placeholder stays
+  if(ADV.state) return; ADV.state=1;
+  try{
+    const Adv=await import(ADV.sdk);
+    Adv.configure(ADV.app);
+    const ad=await Adv.requestNativeAd(ADV.place);
+    ADV.ad=ad;
+    let img=null;
+    if(ad.image){ img=await new Promise(r=>{ const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>r(i); i.onerror=()=>r(null); i.src=ad.image; }); }
+    adDraw(ad,img); ADV.state=2;
+  }catch(e){ console.warn('ad failed',e); ADV.state=3; }
+}
+const adBtn=document.createElement('button'); adBtn.id='adBtn'; adBtn.textContent='👆 مشاهده تبلیغ'; document.body.appendChild(adBtn);
+adBtn.onclick=()=>{ try{ if(ADV.ad&&ADV.ad.recordClick) ADV.ad.recordClick(); }catch(_){} };
+function updateAd(){
+  const near=mode==='walk'&&world.state==='walk'&&P.x<-38&&P.x>-56&&Math.abs(P.z)<8;
+  if(near&&!ADV.state) adLoad();
+  const d=Math.hypot(P.x+44.2,P.z+3.7);
+  if(ADV.state===2&&near&&d<9&&!ADV.shown){ ADV.shown=true; try{ ADV.ad.recordImpression&&ADV.ad.recordImpression(); }catch(_){} }
+  adBtn.classList.toggle('show',ADV.state===2&&near&&d<6);
+}
+// ---------- lucky wheel (rewarded video ad -> spin -> coins) ----------
+const WHEEL={prizes:[5,500,10,100,1000,20,750],w:[30,3.5,25,20,0.5,20,1],perDay:5,rewardPlace:'b12ce43f-c72b-4ee9-97ce-1c561ee7c76a'};   // rewardPlace: Adivery rewarded placement id (fill in when you create it)
+const WCOLS=['#1f8a8a','#b23a3a','#2a4f96','#c9a227','#6b3fa0','#2f9e5a','#d4682a'];
+function wheelLeft(){
+  const day=new Date().toDateString(); const w=SAVE.wheel;
+  if(!w||w.day!==day) return WHEEL.perDay;
+  return Math.max(0,WHEEL.perDay-w.n);
+}
+function wheelUse(){ const day=new Date().toDateString(); if(!SAVE.wheel||SAVE.wheel.day!==day) SAVE.wheel={day,n:0}; SAVE.wheel.n++; persist(); }
+function wheelPick(){ const t=WHEEL.w.reduce((a,b)=>a+b,0); let r=Math.random()*t; for(let i=0;i<WHEEL.w.length;i++){ r-=WHEEL.w[i]; if(r<=0) return i; } return 0; }
+function wheelCanvas(){
+  const cv=document.createElement('canvas'); cv.width=cv.height=300; const g=cv.getContext('2d'), n=WHEEL.prizes.length, a=Math.PI*2/n;
+  g.translate(150,150);
+  for(let i=0;i<n;i++){
+    g.beginPath(); g.moveTo(0,0); g.arc(0,0,146,-Math.PI/2+i*a,-Math.PI/2+(i+1)*a); g.closePath(); g.fillStyle=WCOLS[i]; g.fill(); g.strokeStyle='#ffe9a0'; g.lineWidth=3; g.stroke();
+    g.save(); g.rotate(i*a+a/2); g.fillStyle='#fff'; g.font='bold 26px Tahoma,sans-serif'; g.textAlign='center'; g.fillText(String(WHEEL.prizes[i]),0,-96); g.font='15px Tahoma,sans-serif'; g.fillText('سکه',0,-74); g.restore();
+  }
+  g.beginPath(); g.arc(0,0,22,0,7); g.fillStyle='#0b2250'; g.fill(); g.strokeStyle='#ffd77a'; g.lineWidth=4; g.stroke();
+  return cv;
+}
+async function wheelAdGate(){
+  if(!WHEEL.rewardPlace) return 'noad';
+  try{
+    const Adv=await import(ADV.sdk); Adv.configure(ADV.app);
+    const ad=await Adv.requestRewardedAd(WHEEL.rewardPlace);
+    await ad.show();
+    return 'ok';
+  }catch(e){ console.warn('rewarded ad failed',e); return 'noad'; }
+}
+let wheelBusy=false, wheelRot=0;
+function openWheel(){
+  if(wheelBusy) return;
+  const left=wheelLeft();
+  const o=openPanel(`<h2>🎡 گردونه شانس</h2>
+    <div style="position:relative;width:300px;max-width:100%;margin:6px auto">
+      <div id="whPtr" style="position:absolute;left:50%;top:-8px;transform:translateX(-50%);font-size:30px;color:#ffd77a;z-index:2;text-shadow:0 0 8px #000">▼</div>
+      <div id="whBox" style="width:300px;height:300px;max-width:100%;transition:transform 4.2s cubic-bezier(.12,.7,.1,1)"></div></div>
+    <div id="whInfo" class="small">${left>0?`امروز ${faDigits(left)} چرخش دیگر دارید`:'چرخش‌های امروز تمام شد. فردا دوباره بیایید!'}</div>
+    <div class="btns">${left>0?'<button id="whGo" class="full">🎬 دیدن تبلیغ و چرخاندن</button>':''}<button id="whX" class="alt">بستن</button></div>`);
+  const box=$('whBox'); const cv=wheelCanvas(); cv.style.width='100%'; cv.style.height='100%'; box.appendChild(cv);
+  box.style.transform=`rotate(${wheelRot}deg)`;
+  $('whX').onclick=()=>{ if(!wheelBusy) closePanel(); };
+  const go=$('whGo'); if(!go) return;
+  go.onclick=async()=>{
+    if(wheelBusy) return; wheelBusy=true; go.disabled=true; $('whX').disabled=true; Snd.click();
+    $('whInfo').textContent='در حال آماده‌سازی تبلیغ…';
+    const r=await wheelAdGate();
+    if(r==='noad') toast('تبلیغ در دسترس نبود؛ این بار رایگان',2500);
+    wheelUse();
+    const i=wheelPick(), n=WHEEL.prizes.length, seg=360/n, center=(i+0.5)*seg, jit=(Math.random()-0.5)*seg*0.7;
+    wheelRot=Math.ceil(wheelRot/360)*360+360*5+(360-center)+jit;
+    $('whInfo').textContent='در حال چرخش…';
+    box.style.transform=`rotate(${wheelRot}deg)`;
+    await new Promise(r2=>setTimeout(r2,4400));
+    const amt=WHEEL.prizes[i]; addMoney(amt); Snd.fanfare&&Snd.fanfare();
+    wheelBusy=false;
+    const nl=wheelLeft();
+    $('whInfo').innerHTML=`<span class="gold">🎉 ${fmtNum(amt)} سکه گرفتید!</span><br>${nl>0?`امروز ${faDigits(nl)} چرخش دیگر دارید`:'چرخش‌های امروز تمام شد'}`;
+    $('whX').disabled=false;
+    if(nl>0){ go.disabled=false; go.textContent='🎬 یک بار دیگر'; }
+  };
+}
+const whBtn=document.createElement('button'); whBtn.id='wheelBtn'; whBtn.textContent='🎡'; whBtn.title='گردونه شانس'; document.body.appendChild(whBtn);
+whBtn.onclick=()=>{ Snd.init(); Snd.click(); openWheel(); };
 // ---------- friends lobby (hotspot / WebRTC) ----------
 const LB={x:300,z:0,on:false};
 const PAD={x:4.2,z:HZ0-5.5};
@@ -3361,7 +3467,7 @@ function frame(now){
     updateWalk(dt); updateWorldLogic();
     const wp=walkPose(); camera.position.copy(wp.pos); camera.quaternion.copy(wp.quat); camera.updateMatrixWorld(true);
   } else if(mode==='trans'){ stepTrans(dt); }
-  updateDoor(dt); lobbyFrame(dt);
+  updateDoor(dt); lobbyFrame(dt); updateAd();
   updateShop(); updatePlace(); updateZones();
   if(beacon.visible){ ringM.scale.setScalar(1+Math.sin(T*3)*0.06); arrow.position.y=2.3+Math.sin(T*3)*0.12; arrow.rotation.y=T*1.5; beam.material.opacity=0.13+Math.sin(T*3)*0.04; }
   updateTweens(dt);
