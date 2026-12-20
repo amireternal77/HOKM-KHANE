@@ -59,14 +59,11 @@ jobs:
           open(gp, 'w', encoding='utf8').write(g)
           # launcher icons from icon-512.png
           shutil.rmtree(base + '/res/mipmap-anydpi-v26', ignore_errors=True)
-          tool = shutil.which('convert') or shutil.which('magick')
-          print('image tool:', tool)
-          if tool:
-              for d, px in [('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144), ('xxxhdpi', 192)]:
-                  for n in ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png']:
-                      subprocess.run([tool, 'icon-512.png', '-resize', f'{px}x{px}', f'{base}/res/mipmap-{d}/{n}'], check=False)
-          else:
-              print('no ImageMagick: default icon stays')
+          for d in ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']:
+              os.makedirs(f'{base}/res/mipmap-{d}', exist_ok=True)
+              for n in ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png']:
+                  shutil.copy('icon-192.png', f'{base}/res/mipmap-{d}/{n}')
+          print('icons replaced with icon-192.png')
           PYEOF
         env:
           RUN_NUMBER: ${{ github.run_number }}
