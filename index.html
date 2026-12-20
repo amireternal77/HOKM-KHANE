@@ -172,6 +172,11 @@ body.placing #placeUI{display:flex}
 
 #wheelBtn{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 102px);z-index:12;width:40px;height:40px;border-radius:50%;border:2px solid #d4af37;background:rgba(11,34,80,.85);font-size:20px;padding:0;line-height:1;display:none}
 body.walk:not(.lobby):not(.placing) #wheelBtn{display:block}
+#modal .panel,#settings .panel,#confirm .panel{position:relative}
+.xbtn{position:absolute;top:8px;right:10px;width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(0,0,0,.35);color:#fff;font-size:18px;line-height:1;padding:0;font-family:inherit;z-index:5}
+.btns button.half{flex:1 1 calc(50% - 6px);min-width:0;background:linear-gradient(180deg,#34456b,#1b2a4a)}
+.btns button.half.sel{background:linear-gradient(180deg,#d5a02a,#8a5f10);border-color:#fff3b8;box-shadow:0 0 10px #ffd77a}
+.btns button.half small{font-size:12px;font-weight:normal;opacity:.95}
 #cardBtn{position:fixed;left:50%;bottom:13vh;transform:translateX(-50%);z-index:7;display:none;min-width:200px;min-height:54px;padding:0 24px;border-radius:18px;border:2px solid #ffd77a;background:linear-gradient(180deg,#22a0a0,#0f6068);color:#fff7dc;font-family:inherit;font-size:18px;font-weight:bold}
 #cardBtn.show{display:block}
 body:not(.walk) #cardBtn,body.placing #cardBtn,body.lobby #cardBtn{display:none!important}
@@ -1648,7 +1653,8 @@ async function openLevelPanel(){
   let lv;
   while(true){
     lv=await modal('<h2>سطح بازی را انتخاب کنید</h2><div class="small">بازی ۴ نفره؛ شما و ساسان هم‌تیم هستید</div>',[
-      {label:`🎮 حالت: ${SET.mode==='speed'?'⚡ سرعتی (برنده: ۳ دست)':'♠ کلاسیک (برنده: ۷ امتیاز)'}<br><small>برای تغییر بزنید</small>`,value:'mode',cls:'full alt'},
+      {label:'⚡ سرعتی<br><small>برنده: ۳ دست</small>',value:'m_speed',cls:'half'+(SET.mode==='speed'?' sel':'')},
+      {label:'♠ کلاسیک<br><small>برنده: ۷ امتیاز</small>',value:'m_classic',cls:'half'+(SET.mode!=='speed'?' sel':'')},
       {label:`🌱 آسان<br><small>حریف‌ها اشتباه زیاد می‌کنند · جایزه ${faDigits(payOf('easy'))} سکه</small>`,value:'easy',cls:'full l1'},
       {label:`⚔️ متوسط<br><small>حریف‌ها گاهی اشتباه می‌کنند · جایزه ${faDigits(payOf('medium'))} سکه</small>`,value:'medium',cls:'full l2'},
       {label:`👑 سخت<br><small>حریف‌ها کارت‌ها را به‌خاطر می‌سپارند · جایزه ${faDigits(payOf('hard'))} سکه</small>`,value:'hard',cls:'full l3'},
@@ -1657,7 +1663,7 @@ async function openLevelPanel(){
       {label:'بعداً',value:null,cls:'full alt'}]);
     if(lv==='tut'){ await showTutorial(); continue; }
     if(lv==='online'&&!onlineReady()){ toast('سرور بازی آنلاین هنوز تنظیم نشده است'); continue; }
-    if(lv==='mode'){ SET.mode=SET.mode==='speed'?'classic':'speed'; saveSet(); continue; }
+    if(lv==='m_speed'||lv==='m_classic'){ SET.mode=lv.slice(2); saveSet(); continue; }
     break;
   }
   if(!lv){ world.state='walk'; world.armed=false; return; }
@@ -2600,15 +2606,20 @@ function wheelCanvas(){
     g.beginPath(); g.moveTo(0,0); g.arc(0,0,146,-Math.PI/2+i*a,-Math.PI/2+(i+1)*a); g.closePath(); g.fillStyle=WCOLS[i]; g.fill(); g.strokeStyle='#ffe9a0'; g.lineWidth=3; g.stroke();
     g.save(); g.rotate(i*a+a/2); g.fillStyle='#fff'; g.font='bold 26px Tahoma,sans-serif'; g.textAlign='center'; g.fillText(String(WHEEL.prizes[i]),0,-96); g.font='15px Tahoma,sans-serif'; g.fillText('سکه',0,-74); g.restore();
   }
-  g.beginPath(); g.arc(0,0,22,0,7); g.fillStyle='#0b2250'; g.fill(); g.strokeStyle='#ffd77a'; g.lineWidth=4; g.stroke();
   return cv;
+}
+async function wheelPreload(){
+  if(!WHEEL.rewardPlace||WHEEL.pre||wheelLeft()<=0) return;
+  try{ const Adv=await import(ADV.sdk); Adv.configure(ADV.app); WHEEL.pre=await Adv.requestRewardedAd(WHEEL.rewardPlace); }catch(e){ WHEEL.pre=null; }
 }
 async function wheelAdGate(){
   if(!WHEEL.rewardPlace) return 'noad';
   try{
     const Adv=await import(ADV.sdk); Adv.configure(ADV.app);
-    const ad=await Adv.requestRewardedAd(WHEEL.rewardPlace);
+    const ad=WHEEL.pre||await Adv.requestRewardedAd(WHEEL.rewardPlace);
+    WHEEL.pre=null;
     await ad.show();
+    setTimeout(wheelPreload,1500);
     return 'ok';
   }catch(e){ console.warn('rewarded ad failed',e); WHEEL.err=String((e&&e.message)||e).slice(0,80); return 'noad'; }
 }
@@ -2618,16 +2629,25 @@ function openWheel(){
   const left=wheelLeft();
   const o=openPanel(`<h2>🎡 گردونه شانس</h2>
     <div style="position:relative;width:300px;max-width:100%;margin:6px auto">
-      <div id="whPtr" style="position:absolute;left:50%;top:-8px;transform:translateX(-50%);font-size:30px;color:#ffd77a;z-index:2;text-shadow:0 0 8px #000">▼</div>
-      <div id="whBox" style="width:300px;height:300px;max-width:100%;transition:transform 4.2s cubic-bezier(.12,.7,.1,1)"></div></div>
-    <div id="whInfo" class="small">${left>0?`امروز ${faDigits(left)} چرخش دیگر دارید`:'چرخش‌های امروز تمام شد. فردا دوباره بیایید!'}</div>
-    <div class="btns">${left>0?'<button id="whGo" class="full">🎬 دیدن تبلیغ و چرخاندن</button>':''}<button id="whX" class="alt">بستن</button></div>`);
+      <div id="whPtr" style="position:absolute;left:50%;top:-10px;transform:translateX(-50%);font-size:32px;color:#ffd77a;z-index:3;text-shadow:0 0 8px #000">▼</div>
+      <div id="whBox" style="width:300px;height:300px;max-width:100%;transition:transform 4.2s cubic-bezier(.12,.7,.1,1)"></div>
+      <button id="whHub" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:112px;height:112px;border-radius:50%;border:4px solid #fff3b8;background:radial-gradient(circle at 35% 30%,#fff1a8,#ffc928 55%,#d89a10);color:#3a2500;font-family:inherit;font-weight:bold;font-size:16px;line-height:1.35;padding:6px;box-shadow:0 0 18px #ffc928,0 4px 10px rgba(0,0,0,.5);z-index:2"></button>
+    </div>
+    <div id="whInfo" class="small"></div>
+    <div class="btns"><button id="whX" class="alt">بستن</button></div>`);
   const box=$('whBox'); const cv=wheelCanvas(); cv.style.width='100%'; cv.style.height='100%'; box.appendChild(cv);
   box.style.transform=`rotate(${wheelRot}deg)`;
+  const hub=$('whHub');
   $('whX').onclick=()=>{ if(!wheelBusy) closePanel(); };
-  const go=$('whGo'); if(!go) return;
-  go.onclick=async()=>{
-    if(wheelBusy) return; wheelBusy=true; go.disabled=true; $('whX').disabled=true; Snd.click();
+  const refresh=(msg)=>{
+    const l=wheelLeft();
+    hub.innerHTML=l>0?'ضربه بزنید<br>برای گردوندن<br><small style="font-size:11px;font-weight:normal">(دیدن تبلیغ)</small>':'تمام شد<br>فردا بیایید';
+    hub.disabled=l<=0; hub.style.filter=l>0?'':'grayscale(1)';
+    $('whInfo').innerHTML=(msg||'')+(l>0?`امروز ${faDigits(l)} چرخش دیگر دارید`:'چرخش‌های امروز تمام شد');
+  };
+  refresh();
+  hub.onclick=async()=>{
+    if(wheelBusy||wheelLeft()<=0) return; wheelBusy=true; hub.disabled=true; Snd.click();
     $('whInfo').textContent='در حال آماده‌سازی تبلیغ…';
     const r=await wheelAdGate();
     if(r==='noad') toast('تبلیغ در دسترس نبود؛ رایگان. خطا: '+(WHEEL.err||'-'),6000);
@@ -2639,14 +2659,28 @@ function openWheel(){
     await new Promise(r2=>setTimeout(r2,4400));
     const amt=WHEEL.prizes[i]; addMoney(amt); Snd.fanfare&&Snd.fanfare();
     wheelBusy=false;
-    const nl=wheelLeft();
-    $('whInfo').innerHTML=`<span class="gold">🎉 ${fmtNum(amt)} سکه گرفتید!</span><br>${nl>0?`امروز ${faDigits(nl)} چرخش دیگر دارید`:'چرخش‌های امروز تمام شد'}`;
-    $('whX').disabled=false;
-    if(nl>0){ go.disabled=false; go.textContent='🎬 یک بار دیگر'; }
+    refresh(`<span class="gold">🎉 ${fmtNum(amt)} سکه گرفتید!</span><br>`);
   };
 }
 const whBtn=document.createElement('button'); whBtn.id='wheelBtn'; whBtn.textContent='🎡'; whBtn.title='گردونه شانس'; document.body.appendChild(whBtn);
 whBtn.onclick=()=>{ Snd.init(); Snd.click(); openWheel(); };
+// ---------- a close (X) at the top-right of every panel ----------
+{
+  const CLOSE_RE=/بستن|لغو|بعداً|خیر|ماندن|متوجه|انصراف|تأیید|باشه|ادامه‌ی بازی/;
+  const addX=(root)=>{
+    const p=root.querySelector('.panel'); if(!p||p.querySelector('.xbtn')) return;
+    const btns=[...p.querySelectorAll('.btns button, button[data-x="close"]')];
+    const target=[...btns].reverse().find(b=>CLOSE_RE.test(b.textContent)&&!b.disabled);
+    if(!target) return;
+    const x=document.createElement('button'); x.className='xbtn'; x.textContent='✕'; x.setAttribute('aria-label','بستن');
+    x.onclick=e=>{ e.stopPropagation(); const t=[...p.querySelectorAll('.btns button, button[data-x="close"]')].reverse().find(b=>CLOSE_RE.test(b.textContent)&&!b.disabled); if(t) t.click(); };
+    p.appendChild(x);
+  };
+  for(const id of ['modal','settings','confirm']){
+    const el=$(id); if(!el) continue;
+    new MutationObserver(()=>addX(el)).observe(el,{childList:true,subtree:true});
+  }
+}
 // ---------- friends lobby (hotspot / WebRTC) ----------
 const LB={x:300,z:0,on:false};
 const PAD={x:4.2,z:HZ0-5.5};
@@ -3659,6 +3693,7 @@ await stage(100,'همه‌چیز آماده است');
 await rawSleep(Math.max(600,3300-performance.now()));
 $('loading').classList.add('hide');
 clearInterval(tipTimer);
+setTimeout(()=>{ try{ adLoad(); }catch(_){} },2500); setTimeout(()=>{ try{ wheelPreload(); }catch(_){} },5000);
 setTimeout(()=>{ const l=$('loading'); if(l) l.remove(); },1100);
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){ navigator.serviceWorker.register('./sw.js').catch(()=>{}); }
 showHint('با جوی‌استیک سمت چپ راه بروید و با کشیدن انگشت به اطراف نگاه کنید. از در بیرون بروید و به سمت میز بازی بروید.',10000);
