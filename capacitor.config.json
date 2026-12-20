@@ -1,0 +1,7 @@
+{
+  "appId": "ir.hokmkhane.game",
+  "appName": "حکم‌خانه",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false }
+}
