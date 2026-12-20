@@ -172,6 +172,14 @@ body.placing #placeUI{display:flex}
 
 #wheelBtn{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 102px);z-index:12;width:40px;height:40px;border-radius:50%;border:2px solid #d4af37;background:rgba(11,34,80,.85);font-size:20px;padding:0;line-height:1;display:none}
 body.walk:not(.lobby):not(.placing) #wheelBtn{display:block}
+#cardBtn{position:fixed;left:50%;bottom:13vh;transform:translateX(-50%);z-index:7;display:none;min-width:200px;min-height:54px;padding:0 24px;border-radius:18px;border:2px solid #ffd77a;background:linear-gradient(180deg,#22a0a0,#0f6068);color:#fff7dc;font-family:inherit;font-size:18px;font-weight:bold}
+#cardBtn.show{display:block}
+body:not(.walk) #cardBtn,body.placing #cardBtn,body.lobby #cardBtn{display:none!important}
+.bkRow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}
+.bk{width:78px;padding:4px;border-radius:10px;border:2px solid #667;background:#0b2250;color:#fff;font-size:11px;font-family:inherit;min-height:0}
+.bk img{width:100%;border-radius:4px;display:block}
+.bk.on{border-color:#6bff9a;box-shadow:0 0 10px #2dff7a}
+body.lob-room #lobAct{bottom:calc(env(safe-area-inset-bottom) + 100px)}
 #adBtn{position:fixed;left:50%;bottom:calc(13vh + 70px);transform:translateX(-50%);z-index:7;display:none;padding:8px 20px;border-radius:16px;border:2px solid #ffd77a;background:rgba(11,34,80,.9);color:#fff7dc;font-family:inherit;font-size:15px}
 #adBtn.show{display:block}
 body:not(.walk) #adBtn{display:none!important}
@@ -577,7 +585,7 @@ const Snd=(()=>{
 document.addEventListener('pointerdown',()=>Snd.init(),{once:false,passive:true});
 document.addEventListener('pointerup',()=>{
   const d=document.documentElement;
-  if(!document.fullscreenElement&&d.requestFullscreen&&!matchMedia('(display-mode: fullscreen)').matches&&!matchMedia('(display-mode: standalone)').matches){
+  if(!document.fullscreenElement&&d.requestFullscreen){
     d.requestFullscreen({navigationUI:'hide'}).then(()=>{ try{ screen.orientation.lock('landscape').catch(()=>{}); }catch(_){} }).catch(()=>{});
   }
 },{passive:true});
@@ -695,6 +703,7 @@ function blockedZone(x,z){
   if(Math.abs(x)<2.6&&z>3&&z<HZ0) return true;
   if(x<-5&&x>-47&&Math.abs(z)<3.4) return true;     // path to Hakem Shop
   if(x<-38&&x>-66&&Math.abs(z)<10) return true;     // shop yard
+  if(x>0&&x<8.5&&z>18.5&&z<27) return true;         // teleport pad
   return false;
 }
 function place(count,rmin,rmax,fn){
@@ -1235,7 +1244,7 @@ function updateZones(){
   const nearH=c.x>-HW/2-6&&c.x<HW/2+6&&c.z>HZ0-6&&c.z<HZ1+4, nearS=c.x<-38&&c.x>-62&&Math.abs(c.z)<12;
   houseIn.visible=c.x>-HW/2-2&&c.x<HW/2+2&&c.z>HZ0-5&&c.z<HZ1+2;
   shopIn.visible=c.x<-38&&c.x>-62&&Math.abs(c.z)<12;
-  const deep=(c.x>-HW/2+1&&c.x<HW/2-1&&c.z>HZ0+3.5&&c.z<HZ1)||(c.x<SH.x1-3&&c.x>SH.x0&&Math.abs(c.z)<SH.z1);
+  const deep=(c.x>-HW/2+1&&c.x<HW/2-1&&c.z>HZ0+7&&c.z<HZ1)||(c.x<SH.x1-6&&c.x>SH.x0&&Math.abs(c.z)<SH.z1);
   const rv=!!(roomG&&roomG.visible);
   for(const m of FOREST) m.visible=!deep&&!rv;
   for(const m of DECOR) m.visible=decorOn&&!deep&&!rv;
@@ -2419,6 +2428,161 @@ function updateAd(){
   if(ADV.state===2&&near&&d<9&&!ADV.shown){ ADV.shown=true; try{ ADV.ad.recordImpression&&ADV.ad.recordImpression(); }catch(_){} }
   adBtn.classList.toggle('show',ADV.state===2&&near&&d<6);
 }
+// ---------- card back designs (bought in the Hakem Shop, chosen at the desk in your house) ----------
+const BACKS=[
+  {id:'std',name:'کلاسیک',price:0},
+  {id:'royal',name:'سلطنتی',price:300},
+  {id:'night',name:'شب ستاره‌ای',price:500},
+  {id:'emerald',name:'زمردی',price:700},
+  {id:'gold',name:'طلایی',price:1000},
+  {id:'cyber',name:'سایبری',price:1500}];
+const BACKBY={}; BACKS.forEach(b=>BACKBY[b.id]=b);
+SAVE.backs=Array.isArray(SAVE.backs)?SAVE.backs:[]; SAVE.backOff=SAVE.backOff||'std'; SAVE.backOn=SAVE.backOn||'std';
+const ownsBack=id=>id==='std'||SAVE.backs.includes(id);
+function drawBackCanvas(id){
+  const cv=document.createElement('canvas'); cv.width=256; cv.height=358; const g=cv.getContext('2d');
+  let sd=7; const R=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+  g.fillStyle='#fbfaf5'; g.fillRect(0,0,256,358);
+  g.save(); g.beginPath(); g.rect(14,14,228,330); g.clip();
+  if(id==='royal'){
+    g.fillStyle='#7d1d2c'; g.fillRect(0,0,256,358);
+    g.strokeStyle='rgba(212,175,55,.65)'; g.lineWidth=2;
+    for(let i=-400;i<400;i+=30){ g.beginPath(); g.moveTo(i,0); g.lineTo(i+358,358); g.stroke(); g.beginPath(); g.moveTo(i+358,0); g.lineTo(i,358); g.stroke(); }
+    g.fillStyle='#d4af37'; g.beginPath(); g.moveTo(128,110); g.lineTo(178,179); g.lineTo(128,248); g.lineTo(78,179); g.closePath(); g.fill();
+    g.fillStyle='#7d1d2c'; g.beginPath(); g.moveTo(128,130); g.lineTo(160,179); g.lineTo(128,228); g.lineTo(96,179); g.closePath(); g.fill();
+    g.fillStyle='#ffe9a0'; g.beginPath(); g.arc(128,179,12,0,7); g.fill();
+  } else if(id==='night'){
+    const gr=g.createLinearGradient(0,0,0,358); gr.addColorStop(0,'#090c26'); gr.addColorStop(1,'#33205f'); g.fillStyle=gr; g.fillRect(0,0,256,358);
+    for(let i=0;i<90;i++){ g.fillStyle=`rgba(255,255,255,${.3+R()*.7})`; const r=R()*1.8+.4; g.beginPath(); g.arc(14+R()*228,14+R()*330,r,0,7); g.fill(); }
+    g.fillStyle='#ffe9a0'; g.beginPath(); g.arc(128,179,56,0,7); g.fill();
+    g.fillStyle='#1b1647'; g.beginPath(); g.arc(150,168,50,0,7); g.fill();
+  } else if(id==='emerald'){
+    g.fillStyle='#0e5a3f'; g.fillRect(0,0,256,358);
+    g.strokeStyle='rgba(191,240,212,.55)'; g.lineWidth=2;
+    for(let y=14;y<358;y+=56) for(let x=14;x<256;x+=56){ g.save(); g.translate(x+28,y+28); for(let k=0;k<2;k++){ g.rotate(k*Math.PI/4); g.strokeRect(-17,-17,34,34); } g.restore(); }
+    g.fillStyle='#d4af37'; g.beginPath(); g.arc(128,179,34,0,7); g.fill(); g.fillStyle='#0e5a3f'; g.beginPath(); g.arc(128,179,24,0,7); g.fill();
+    g.fillStyle='#ffe9a0'; g.beginPath(); g.arc(128,179,10,0,7); g.fill();
+  } else if(id==='gold'){
+    const gr=g.createLinearGradient(0,0,256,358); gr.addColorStop(0,'#f3d97a'); gr.addColorStop(.5,'#c9a227'); gr.addColorStop(1,'#8a6a12'); g.fillStyle=gr; g.fillRect(0,0,256,358);
+    g.strokeStyle='rgba(20,14,0,.75)'; g.lineWidth=3;
+    for(let i=-400;i<400;i+=36){ g.beginPath(); g.moveTo(i,0); g.lineTo(i+358,358); g.stroke(); g.beginPath(); g.moveTo(i+358,0); g.lineTo(i,358); g.stroke(); }
+    g.fillStyle='#14100a'; g.beginPath(); g.arc(128,179,42,0,7); g.fill(); g.strokeStyle='#f3d97a'; g.lineWidth=4; g.stroke();
+    g.fillStyle='#f3d97a'; g.font='bold 50px serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('♠',128,182);
+  } else if(id==='cyber'){
+    g.fillStyle='#05070f'; g.fillRect(0,0,256,358);
+    g.strokeStyle='rgba(25,247,255,.55)'; g.lineWidth=1.5;
+    for(let x=14;x<=242;x+=24){ g.beginPath(); g.moveTo(x,14); g.lineTo(x,344); g.stroke(); }
+    for(let y=14;y<=344;y+=24){ g.beginPath(); g.moveTo(14,y); g.lineTo(242,y); g.stroke(); }
+    g.shadowColor='#ff3cf0'; g.shadowBlur=18; g.strokeStyle='#ff3cf0'; g.lineWidth=5;
+    g.beginPath(); g.moveTo(128,109); g.lineTo(178,179); g.lineTo(128,249); g.lineTo(78,179); g.closePath(); g.stroke();
+    g.shadowColor='#19f7ff'; g.strokeStyle='#19f7ff'; g.lineWidth=3; g.beginPath(); g.arc(128,179,22,0,7); g.stroke();
+  } else { // classic
+    g.fillStyle='#1c3f7a'; g.fillRect(0,0,256,358); g.strokeStyle='rgba(255,255,255,.28)'; g.lineWidth=2;
+    for(let i=-360;i<360;i+=26){ g.beginPath(); g.moveTo(14+i,14); g.lineTo(14+i+330,344); g.stroke(); g.beginPath(); g.moveTo(242+i,14); g.lineTo(242+i-330,344); g.stroke(); }
+    g.fillStyle='#fbfaf5'; g.beginPath(); g.moveTo(128,120); g.lineTo(172,179); g.lineTo(128,238); g.lineTo(84,179); g.closePath(); g.fill();
+    g.fillStyle='#c9a24a'; g.beginPath(); g.moveTo(128,140); g.lineTo(156,179); g.lineTo(128,218); g.lineTo(100,179); g.closePath(); g.fill();
+  }
+  g.restore();
+  return cv;
+}
+const BACKTEX={}, BACKURL={};
+function backTex(id){ if(!BACKTEX[id]){ const t=new THREE.CanvasTexture(drawBackCanvas(id)); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXANISO; BACKTEX[id]=t; } return BACKTEX[id]; }
+function backURL(id){ if(!BACKURL[id]) BACKURL[id]=drawBackCanvas(id).toDataURL('image/png'); return BACKURL[id]; }
+function applyBack(id){ if(!ownsBack(id)) id='std'; backMat.map=id==='std'?stdBackMap:backTex(id); backMat.needsUpdate=true; }
+const stdBackMap=backMat.map;
+
+// ---- shop: a table with the five designs ----
+const SHOPCARDS=[], signs=[];
+function drawSign(i){
+  const b=BACKS[i+1], s=signs[i], c=s.cv.getContext('2d'), w=256, h=140;
+  c.fillStyle='#10244f'; c.fillRect(0,0,w,h); c.strokeStyle='#d4af37'; c.lineWidth=6; c.strokeRect(4,4,w-8,h-8);
+  c.textAlign='center'; c.textBaseline='middle'; c.fillStyle='#f4efe6'; c.font='bold 34px Vazirmatn,Tahoma,sans-serif'; c.fillText('طرح '+b.name,w/2,44,w-20);
+  c.fillStyle=ownsBack(b.id)?'#7dff9a':'#ffd77a'; c.font='bold 38px Vazirmatn,Tahoma,sans-serif'; c.fillText(ownsBack(b.id)?'✔ خریداری شد':fmtNum(b.price)+' سکه',w/2,98,w-20);
+  s.tex.needsUpdate=true;
+}
+{
+  const g=new THREE.Group(); g.position.set(-49.6,0,0.4); shopIn.add(g);
+  const wm=gM(0x5a3a22,.85);
+  const top=new THREE.Mesh(new THREE.BoxGeometry(1.3,0.08,4.3),wm); top.position.y=0.95; g.add(top);
+  for(const sx of [-0.55,0.55]) for(const sz of [-1.95,1.95]){ const l=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.95,0.1),wm); l.position.set(sx,0.475,sz); g.add(l); }
+  const cloth=new THREE.Mesh(new THREE.BoxGeometry(1.34,0.012,4.34),gM(0x14306a,.9)); cloth.position.y=0.995; g.add(cloth);
+  for(let i=0;i<5;i++){
+    const b=BACKS[i+1], z=(i-2)*0.82;
+    const side=gM(0xf4f1e8,.6), face=new THREE.MeshStandardMaterial({map:backTex(b.id),roughness:.55});
+    const card=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.025,0.77),[side,side,face,side,side,side]);
+    card.position.set(-0.1,1.012,z); card.rotation.y=Math.PI/2; card.userData.back=b.id; g.add(card); SHOPCARDS.push(card);
+    const cv=document.createElement('canvas'); cv.width=256; cv.height=140; const tex=new THREE.CanvasTexture(cv); tex.colorSpace=THREE.SRGBColorSpace;
+    signs.push({cv,tex});
+    const pv=new THREE.Group(); pv.position.set(0.42,1.012,z); pv.rotation.y=Math.PI/2; g.add(pv);
+    const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.34),new THREE.MeshBasicMaterial({map:tex})); pl.rotation.x=-Math.PI/2; pl.position.y=0.002; pv.add(pl);
+    drawSign(i);
+  }
+  WALLS.push([-50.3,-48.9,0.4-2.2,0.4+2.2]);
+}
+async function askBuyBack(id){
+  const b=BACKBY[id]; if(!b||id==='std') return;
+  if(ownsBack(id)){ toast('این طرح را قبلاً خریده‌اید'); return; }
+  const r=await modal(`<h2>🃏 خرید کارت</h2><div>آیا می‌خواهید کارت طرح «${b.name}» را بخرید؟</div><div class="gold">قیمت: ${fmtNum(b.price)} سکه</div><img src="${backURL(id)}" style="height:130px;border-radius:8px;margin:6px 0">`,[{label:'بله، می‌خرم',value:1,cls:'full'},{label:'خیر',value:0,cls:'alt full'}]);
+  if(!r) return;
+  if(SAVE.money<b.price){ toast('سکه‌ی کافی ندارید؛ بازی ببرید و سکه جمع کنید'); return; }
+  addMoney(-b.price); SAVE.backs.push(id); persist(); signs.forEach((_,i)=>drawSign(i)); Snd.fanfare&&Snd.fanfare();
+  toast('کارت طرح «'+b.name+'» خریداری شد؛ از میز کار خانه انتخابش کنید',4000);
+}
+function openBackPicker(){
+  const o=$('modal');
+  const pass=()=>{
+    const own=BACKS.filter(b=>ownsBack(b.id));
+    const row=(m,label,cur)=>`<div class="small" style="margin-top:10px"><b>${label}</b></div><div class="bkRow">${own.map(b=>`<button data-m="${m}" data-b="${b.id}" class="bk${cur===b.id?' on':''}"><img src="${backURL(b.id)}"><span>${b.name}</span></button>`).join('')}</div>`;
+    o.className='show'; o.innerHTML=`<div class="panel"><h2>🃏 انتخاب طرح کارت</h2>${row('off','بازی آفلاین (با ربات)',SAVE.backOff)}${row('on','بازی با دوستان (هات‌اسپات)',SAVE.backOn)}<div class="small" style="margin-top:8px">طرح‌های بیشتر در حاکم‌شاپ هستند.</div><div class="btns"><button id="bkX" class="full">تأیید</button></div></div>`;
+    $('bkX').onclick=()=>{ o.className=''; o.innerHTML=''; o.onclick=null; };
+  };
+  pass();
+  o.onclick=e=>{ const b=e.target.closest('button.bk'); if(!b) return; Snd.click(); if(b.dataset.m==='off') SAVE.backOff=b.dataset.b; else SAVE.backOn=b.dataset.b; persist(); pass(); };
+}
+// ---- house: the engineers' drafting desk beside the records board ----
+const DESK={x:-9.5,z:29.8};
+{
+  const g=new THREE.Group(); g.position.set(DESK.x,0,DESK.z); g.rotation.y=Math.PI/2; houseIn.add(g);
+  const wm=gM(0x6b4a2c,.8), mt=gM(0x2a3140,.5,.6);
+  for(const sx of [-0.8,0.8]) for(const sz of [-0.45,0.45]){ const l=new THREE.Mesh(new THREE.BoxGeometry(0.07,sz<0?1.25:0.85,0.07),mt); l.position.set(sx,sz<0?0.625:0.425,sz); g.add(l); }
+  const topG=new THREE.Group(); topG.position.set(0,1.05,0); topG.rotation.x=0.32; g.add(topG);
+  const top=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.06,1.2),wm); topG.add(top);
+  const bp=canvasTex(512,320,(c,w,h)=>{ c.fillStyle='#14449a'; c.fillRect(0,0,w,h); c.strokeStyle='rgba(255,255,255,.35)'; c.lineWidth=1; for(let x=0;x<w;x+=32){ c.beginPath(); c.moveTo(x,0); c.lineTo(x,h); c.stroke(); } for(let y=0;y<h;y+=32){ c.beginPath(); c.moveTo(0,y); c.lineTo(w,y); c.stroke(); }
+    c.strokeStyle='#fff'; c.lineWidth=3; c.strokeRect(150,60,90,126); c.strokeRect(270,60,90,126); c.fillStyle='#fff'; c.font='bold 34px Vazirmatn,Tahoma,sans-serif'; c.textAlign='center'; c.fillText('طرح کارت‌ها',256,260); });
+  const sheet=new THREE.Mesh(new THREE.PlaneGeometry(1.7,1.0),new THREE.MeshBasicMaterial({map:bp})); sheet.rotation.x=-Math.PI/2; sheet.position.y=0.034; topG.add(sheet);
+  const rule=new THREE.Mesh(new THREE.BoxGeometry(1.75,0.02,0.05),mt); rule.position.set(0,0.05,-0.35); topG.add(rule);
+  const lampArm=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.8,6),mt); lampArm.position.set(0.7,1.55,-0.5); g.add(lampArm);
+  const lampH=new THREE.Mesh(new THREE.ConeGeometry(0.16,0.2,10),new THREE.MeshBasicMaterial({color:0xffe9a0})); lampH.position.set(0.7,1.98,-0.5); g.add(lampH);
+  WALLS.push([DESK.x-0.75,DESK.x+0.75,DESK.z-1.0,DESK.z+1.0]);
+}
+const cardBtn=document.createElement('button'); cardBtn.id='cardBtn'; document.body.appendChild(cardBtn);
+let cardBtnMode='';
+cardBtn.onclick=()=>{ Snd.init(); Snd.click(); if(cardBtnMode==='desk') openBackPicker(); else if(cardBtnMode==='shop') showShopCards(); };
+async function showShopCards(){
+  const r=await modal('<h2>🃏 طرح‌های کارت</h2><div class="small">یکی را انتخاب کنید (یا روی کارت‌های روی میز بزنید)</div>',[
+    ...BACKS.slice(1).map(b=>({label:`${b.name} · ${ownsBack(b.id)?'✔ دارید':fmtNum(b.price)+' سکه'}`,value:b.id,cls:'full'})),{label:'بستن',value:'',cls:'alt full'}]);
+  if(r) askBuyBack(r);
+}
+function updateCards(){
+  let m='';
+  if(mode==='walk'&&world.state==='walk'&&!FR.on){
+    if(Math.hypot(P.x-DESK.x,P.z-DESK.z)<3.3&&P.x<0&&P.z>HZ0) m='desk';
+    else if(Math.hypot(P.x+49.6,P.z-0.4)<3.8) m='shop';
+  }
+  if(m!==cardBtnMode){ cardBtnMode=m; cardBtn.classList.toggle('show',!!m); cardBtn.textContent=m==='desk'?'🃏 انتخاب طرح کارت':'🃏 دیدن طرح‌های کارت'; }
+}
+const _ray=new THREE.Raycaster(), _v2=new THREE.Vector2();
+let tapS=null;
+window.addEventListener('pointerdown',e=>{ tapS={x:e.clientX,y:e.clientY,t:performance.now(),tg:e.target}; },true);
+window.addEventListener('pointerup',e=>{
+  if(!tapS) return; const s=tapS; tapS=null;
+  if(Math.hypot(e.clientX-s.x,e.clientY-s.y)>12||performance.now()-s.t>450||s.tg!==$('c')) return;
+  if(mode!=='walk'||world.state!=='walk'||FR.on||P.x>-40||$('modal').className) return;
+  _v2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1); _ray.setFromCamera(_v2,camera);
+  const h=_ray.intersectObjects(SHOPCARDS,false)[0];
+  if(h&&h.distance<8) askBuyBack(h.object.userData.back);
+},true);
+
 // ---------- lucky wheel (rewarded video ad -> spin -> coins) ----------
 const WHEEL={prizes:[5,500,10,100,1000,20,750],w:[30,3.5,25,20,0.5,20,1],perDay:5,rewardPlace:'b12ce43f-c72b-4ee9-97ce-1c561ee7c76a'};   // rewardPlace: Adivery rewarded placement id (fill in when you create it)
 const WCOLS=['#1f8a8a','#b23a3a','#2a4f96','#c9a227','#6b3fa0','#2f9e5a','#d4682a'];
@@ -3266,6 +3430,7 @@ $('lobExit').onclick=async()=>{
 async function gameSession(){
   session.abort=false;
   const myId=++session.id;
+  applyBack(FR.on?SAVE.backOn:SAVE.backOff);
   if(ONLINE){
     try{ await onlineSession(); }catch(e){ if(e instanceof Abort) return; console.error(e); }
     if(session.abort||session.id!==myId) return;
@@ -3468,7 +3633,7 @@ function frame(now){
     updateWalk(dt); updateWorldLogic();
     const wp=walkPose(); camera.position.copy(wp.pos); camera.quaternion.copy(wp.quat); camera.updateMatrixWorld(true);
   } else if(mode==='trans'){ stepTrans(dt); }
-  updateDoor(dt); lobbyFrame(dt); updateAd();
+  updateDoor(dt); lobbyFrame(dt); updateAd(); updateCards();
   updateShop(); updatePlace(); updateZones();
   if(beacon.visible){ ringM.scale.setScalar(1+Math.sin(T*3)*0.06); arrow.position.y=2.3+Math.sin(T*3)*0.12; arrow.rotation.y=T*1.5; beam.material.opacity=0.13+Math.sin(T*3)*0.04; }
   updateTweens(dt);
