@@ -2590,13 +2590,15 @@ window.addEventListener('pointerup',e=>{
 },true);
 
 // ---------- lucky wheel (rewarded video ad -> spin -> coins) ----------
-const WHEEL={prizes:[5,500,10,100,1000,20,750],w:[30,3.5,25,20,0.5,20,1],perDay:5,rewardPlace:'b12ce43f-c72b-4ee9-97ce-1c561ee7c76a'};   // rewardPlace: Adivery rewarded placement id (fill in when you create it)
+const WHEEL={prizes:[5,500,10,100,1000,20,750],w:[30,3.5,25,20,0.5,20,1],perDay:6,free:1,rewardPlace:'b12ce43f-c72b-4ee9-97ce-1c561ee7c76a'};   // rewardPlace: Adivery rewarded placement id (fill in when you create it)
 const WCOLS=['#1f8a8a','#b23a3a','#2a4f96','#c9a227','#6b3fa0','#2f9e5a','#d4682a'];
 function wheelLeft(){
   const day=new Date().toDateString(); const w=SAVE.wheel;
   if(!w||w.day!==day) return WHEEL.perDay;
   return Math.max(0,WHEEL.perDay-w.n);
 }
+function wheelUsed(){ const w=SAVE.wheel; return (w&&w.day===new Date().toDateString())?w.n:0; }
+function wheelIsFree(){ return wheelUsed()<WHEEL.free; }
 function wheelUse(){ const day=new Date().toDateString(); if(!SAVE.wheel||SAVE.wheel.day!==day) SAVE.wheel={day,n:0}; SAVE.wheel.n++; persist(); }
 function wheelPick(){ const t=WHEEL.w.reduce((a,b)=>a+b,0); let r=Math.random()*t; for(let i=0;i<WHEEL.w.length;i++){ r-=WHEEL.w[i]; if(r<=0) return i; } return 0; }
 function wheelCanvas(){
@@ -2609,7 +2611,7 @@ function wheelCanvas(){
   return cv;
 }
 async function wheelPreload(){
-  if(!WHEEL.rewardPlace||WHEEL.pre||wheelLeft()<=0) return;
+  if(!WHEEL.rewardPlace||WHEEL.pre||wheelLeft()<=0||wheelIsFree()) return;
   try{ const Adv=await import(ADV.sdk); Adv.configure(ADV.app); WHEEL.pre=await Adv.requestRewardedAd(WHEEL.rewardPlace); }catch(e){ WHEEL.pre=null; }
 }
 async function wheelAdGate(){
@@ -2641,16 +2643,18 @@ function openWheel(){
   $('whX').onclick=()=>{ if(!wheelBusy) closePanel(); };
   const refresh=(msg)=>{
     const l=wheelLeft();
-    hub.innerHTML=l>0?'ضربه بزنید<br>برای گردوندن<br><small style="font-size:11px;font-weight:normal">(دیدن تبلیغ)</small>':'تمام شد<br>فردا بیایید';
+    hub.innerHTML=l>0?(wheelIsFree()?'ضربه بزنید<br>برای گردوندن<br><small style="font-size:11px;font-weight:normal">(رایگان)</small>':'ضربه بزنید<br>برای گردوندن<br><small style="font-size:11px;font-weight:normal">(دیدن تبلیغ)</small>'):'تمام شد<br>فردا بیایید';
     hub.disabled=l<=0; hub.style.filter=l>0?'':'grayscale(1)';
-    $('whInfo').innerHTML=(msg||'')+(l>0?`امروز ${faDigits(l)} چرخش دیگر دارید`:'چرخش‌های امروز تمام شد');
+    $('whInfo').innerHTML=(msg||'')+(l>0?(wheelIsFree()?`امروز یک چرخش رایگان دارید و ${faDigits(l-1)} چرخش با دیدن تبلیغ`:`امروز ${faDigits(l)} چرخش دیگر (با دیدن تبلیغ) دارید`):'چرخش‌های امروز تمام شد');
   };
   refresh();
   hub.onclick=async()=>{
     if(wheelBusy||wheelLeft()<=0) return; wheelBusy=true; hub.disabled=true; Snd.click();
-    $('whInfo').textContent='در حال آماده‌سازی تبلیغ…';
-    const r=await wheelAdGate();
-    if(r==='noad') toast('تبلیغ در دسترس نبود؛ رایگان. خطا: '+(WHEEL.err||'-'),6000);
+    if(!wheelIsFree()){
+      $('whInfo').textContent='در حال آماده‌سازی تبلیغ…';
+      const r=await wheelAdGate();
+      if(r==='noad'){ WHEEL.pre=null; wheelBusy=false; refresh('<span style="color:#ff9a9a">تبلیغی در دسترس نیست؛ چند لحظه بعد دوباره امتحان کنید. (چرخش شما از بین نرفت)</span><br>'); return; }
+    }
     wheelUse();
     const i=wheelPick(), n=WHEEL.prizes.length, seg=360/n, center=(i+0.5)*seg, jit=(Math.random()-0.5)*seg*0.7;
     wheelRot=Math.ceil(wheelRot/360)*360+360*5+(360-center)+jit;

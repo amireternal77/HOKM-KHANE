@@ -1,0 +1,73 @@
+name: build-signed-apk
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "Version code (increase by 1 for every update)"
+        default: "1"
+      version_name:
+        description: "Version name"
+        default: "1.0.0"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Check key
+        run: test -f hokm.keystore && test -f signing.properties || (echo "keystore missing" && exit 1)
+      - name: Install ImageMagick
+        run: sudo apt-get update && sudo apt-get install -y imagemagick
+      - name: Create Capacitor project
+        run: |
+          mkdir www
+          cp index.html three.module.js manifest.json sw.js icon-192.png icon-512.png icon-maskable-512.png www/
+          npm install
+          npx cap add android
+          RES=android/app/src/main/res
+          rm -rf $RES/mipmap-anydpi-v26
+          for e in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            d=${e%%:*}; s=${e##*:}
+            mkdir -p $RES/mipmap-$d
+            convert www/icon-512.png -resize ${s}x${s} $RES/mipmap-$d/ic_launcher.png
+            cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_round.png
+            cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_foreground.png
+          done
+          M=$(find android -name AndroidManifest.xml -path '*src/main*' | head -1)
+          G=$(find android/app -maxdepth 1 -name 'build.gradle*' | head -1)
+          echo "MANIFEST=$M GRADLE=$G"
+          sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/' "$M"
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ inputs.version_code }}/; s/versionName \"[^\"]*\"/versionName \"${{ inputs.version_name }}\"/" "$G"
+          grep -n "versionCode\|versionName" "$G"
+          # fullscreen activity + draw under the camera cutout
+          PK=ir.hokmkhane.game
+          J=android/app/src/main/java/$(echo $PK | tr . /)
+          mkdir -p $J
+          sed "s/PACKAGE_NAME/$PK/" MainActivity.java.tpl > $J/MainActivity.java
+          S=android/app/src/main/res/values/styles.xml
+          grep -q CutoutMode $S || sed -i '0,/<\/style>/s//    <item name="android:windowLayoutInDisplayCutoutMode">shortEdges<\/item>\n    <\/style>/' $S
+          npx cap sync android
+      - name: Build release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Align and sign
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          U=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          export KPASS=$(grep '^storePassword=' signing.properties | cut -d= -f2)
+          $BT/zipalign -p -f 4 $U aligned.apk
+          $BT/apksigner sign --ks hokm.keystore --ks-type PKCS12 --ks-key-alias hokm --ks-pass env:KPASS --key-pass env:KPASS --out Hokm-khane.apk aligned.apk
+          $BT/apksigner verify Hokm-khane.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hokm-khane-apk
+          path: Hokm-khane.apk
+          retention-days: 30
