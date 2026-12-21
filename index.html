@@ -163,6 +163,7 @@ body:not(.walk) #buy,body.placing #buy{display:none!important}
 #placeUI{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);z-index:8;display:none;gap:10px}
 body.placing #placeUI{display:flex}
 #placeUI button{width:64px;height:60px;border-radius:16px;border:2px solid #ffd77a;background:linear-gradient(180deg,#1f8a8a,#0f5f66);color:#fff7dc;font-size:26px;padding:0;font-family:inherit}
+body.pp #plL,body.pp #plR{display:none}
 #placeUI .ok{background:linear-gradient(180deg,#2fae5a,#17703a)}
 #placeUI .no{background:linear-gradient(180deg,#b23a3a,#6e1c1c)}
 .btns button.slot{min-height:112px;font-size:14px;line-height:1.5}
@@ -442,6 +443,7 @@ const SAVE={money:0,games:0,wins:0,kot:0,hk:0,hands:0,tut:false,name:''};
 SAVE.pack=[]; SAVE.placed=[];
 try{ Object.assign(SAVE,JSON.parse(localStorage.getItem('hokm_save')||'{}')); }catch(_){}
 if(!Array.isArray(SAVE.pack)) SAVE.pack=[]; if(!Array.isArray(SAVE.placed)) SAVE.placed=[];
+if(!SAVE.pOwn||typeof SAVE.pOwn!=='object') SAVE.pOwn={}; if(!SAVE.pAt||typeof SAVE.pAt!=='object') SAVE.pAt={};
 const persist=()=>{ try{localStorage.setItem('hokm_save',JSON.stringify(SAVE));}catch(_){} };
 const PAY={easy:100,medium:250,hard:500};
 const ONLINE_URL='wss://YOUR-SERVER.example.com';   // <- address of your Hokm server (see server/README)
@@ -572,8 +574,9 @@ const Snd=(()=>{
     if(!ctx) return;
     if(document.hidden) ctx.suspend(); else ctx.resume();
   });
+  const setActive=a=>{ if(!ctx) return; try{ if(a) ctx.resume(); else ctx.suspend(); }catch(_){} };
   return {
-    init,apply,
+    init,apply,setActive,
     click(){ tone(660,.06,'triangle',.16); },
     step(){ burst(.06,650+Math.random()*350,.7,.2); },
     door(){ tone(150,.5,'sawtooth',.05,0,95); burst(.3,420,2,.07); },
@@ -808,7 +811,7 @@ function plasterMat(len){
 }
 const houseG=new THREE.Group(); scene.add(houseG);
 const houseIn=new THREE.Group(); houseG.add(houseIn);   // everything inside (hidden when you are far from the house)
-const WALLS=[];
+const WALLS=[], HWALLS=[];   // HWALLS: house walls a poster can hang on {b:[x0,x1,z0,z1],off}
 const ZP=HZ0+8, XB=-1, XT=6, DW_IN=1.6, DH_IN=2.45;   // partition line, room dividers, inner doorway size
 const ROOMDOORS=[{x:-4,name:'اتاق خواب'},{x:2.5,name:'حمام'},{x:8.5,name:'دستشویی'}];
 {
@@ -824,7 +827,7 @@ const ROOMDOORS=[{x:-4,name:'اتاق خواب'},{x:2.5,name:'حمام'},{x:8.5,
     const m=new THREE.Mesh(new THREE.BoxGeometry(w.sx,HH,w.sz),brickMat(len/2.4,HH/2.4)); m.position.set(w.cx,HH/2,w.cz); houseG.add(m);
     const sk=new THREE.Mesh(new THREE.BoxGeometry(w.ix?0.05:len,HH,w.iz?0.05:len),plasterMat(len));
     sk.position.set(w.cx+w.ix*0.178,HH/2,w.cz+w.iz*0.178); houseG.add(sk);
-    WALLS.push([w.cx-w.sx/2,w.cx+w.sx/2,w.cz-w.sz/2,w.cz+w.sz/2]);
+    { const bb=[w.cx-w.sx/2,w.cx+w.sx/2,w.cz-w.sz/2,w.cz+w.sz/2]; WALLS.push(bb); HWALLS.push({b:bb,off:0.07}); }
   }
 }
 // interior partitions (plaster both sides) with doorways to bedroom / bathroom / toilet
@@ -832,7 +835,7 @@ const innerDoors=[];
 function partWall(x0,x1,z0,z1,h,y0,solid){
   const sx=x1-x0, sz=z1-z0, len=Math.max(sx,sz);
   const m=new THREE.Mesh(new THREE.BoxGeometry(sx,h,sz),plasterMat(len)); m.position.set((x0+x1)/2,y0+h/2,(z0+z1)/2); houseIn.add(m);
-  if(solid) WALLS.push([x0,x1,z0,z1]);
+  if(solid){ const bb=[x0,x1,z0,z1]; WALLS.push(bb); HWALLS.push({b:bb,off:0.012}); }
 }
 {
   const T=0.2; let st=-HW/2+0.15;
@@ -1767,11 +1770,13 @@ function startPlacement(i){
 }
 function endPlacement(){
   if(PL.G){ scene.remove(PL.G); PL.G=null; }
+  PL.poster=null; document.body.classList.remove('pp');
   PL.on=false; document.body.classList.remove('placing'); hideHint();
   if(world.state==='place') world.state='walk';
 }
 function updatePlace(){
   if(!PL.on) return;
+  if(PL.poster){ updatePosterPlace(); return; }
   const [w,d]=FOOT[PL.t], R=Math.hypot(w,d)/2+0.9;
   PL.x=Math.round((P.x-Math.sin(P.yaw)*R)*20)/20; PL.z=Math.round((P.z-Math.cos(P.yaw)*R)*20)/20;
   PL.ok=canPlace(PL.x,PL.z,PL.a,PL.t);
@@ -1783,6 +1788,7 @@ $('plR').onclick=()=>{ Snd.click(); PL.a+=Math.PI/12; };
 $('plNo').onclick=()=>{ Snd.click(); endPlacement(); toast('چیدن لغو شد؛ وسیله در کوله‌پشتی ماند'); };
 $('plOk').onclick=()=>{
   if(!PL.on) return;
+  if(PL.poster){ confirmPoster(); return; }
   if(!PL.ok){ toast('اینجا جا نیست یا راه را می‌بندد'); return; }
   Snd.click();
   const d={t:PL.t,x:PL.x,z:PL.z,a:PL.a};
@@ -1793,7 +1799,7 @@ $('plOk').onclick=()=>{
 async function openBag(){
   if(mode!=='walk'||world.state!=='walk') return;
   world.state='panel'; joy.x=0; joy.y=0; setAct(false);
-  let start=-1;
+  let start=-1, startPoster=null;
   while(true){
     const btns=[];
     for(let i=0;i<4;i++){
@@ -1801,6 +1807,7 @@ async function openBag(){
       btns.push(t?{label:`<img src="${iconURL(t)}" alt="">${ITEMS[t].name}`,value:'u'+i,cls:'slot'}:{label:'<br>خالی',value:'e',cls:'slot empty'});
     }
     SAVE.placed.forEach((p,i)=>btns.push({label:`⬆ برداشتن ${ITEMS[p.t].name} از خانه`,value:'p'+i,cls:'full alt small'}));
+    for(const q of POSTERS) if(SAVE.pOwn[q.id]) btns.push(SAVE.pAt[q.id]?{label:`⬆ برداشتن پوستر «${q.name}» از دیوار`,value:'r'+q.id,cls:'full alt small'}:{label:`🖼 چیدن پوستر «${q.name}» روی دیوار`,value:'q'+q.id,cls:'full small'});
     btns.push({label:'بستن',value:null,cls:'full alt'});
     const r=await modal(`<h2>🎒 کوله‌پشتی (${faDigits(SAVE.pack.length)}/۴)</h2><div class="small">روی یک وسیله بزنید تا در خانه بچینید</div>`,btns);
     if(r==null) break;
@@ -1809,6 +1816,11 @@ async function openBag(){
       if(!inHouse()){ toast('برای چیدن وسیله باید داخل خانه باشید'); continue; }
       start=+r.slice(1); break;
     }
+    if(r[0]==='q'){
+      if(!inHouse()){ toast('برای نصب پوستر باید داخل خانه باشید'); continue; }
+      startPoster=r.slice(1); break;
+    }
+    if(r[0]==='r'){ removePoster(r.slice(1)); continue; }
     if(r[0]==='p'){
       const i=+r.slice(1), p=SAVE.placed[i];
       if(!p) continue;
@@ -1817,7 +1829,8 @@ async function openBag(){
     }
   }
   world.state='walk';
-  if(start>=0) startPlacement(start);
+  if(startPoster) startPosterPlacement(startPoster);
+  else if(start>=0) startPlacement(start);
 }
 bagBtn.onclick=()=>{ Snd.init(); Snd.click(); openBag(); };
 
@@ -2587,7 +2600,151 @@ window.addEventListener('pointerup',e=>{
   _v2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1); _ray.setFromCamera(_v2,camera);
   const h=_ray.intersectObjects(SHOPCARDS,false)[0];
   if(h&&h.distance<8) askBuyBack(h.object.userData.back);
+  else { const hp=_ray.intersectObjects(SHOPPOSTERS,false)[0]; if(hp&&hp.distance<9) askBuyPoster(hp.object.userData.poster); }
 },true);
+
+// ---------- posters: 4 card-game posters on the shop's west wall; buy, then hang on any wall inside the house ----------
+const POSTERS=[
+  {id:'king',name:'شاه حکم',price:250},
+  {id:'aces',name:'چهار آس',price:400},
+  {id:'logo',name:'حکم‌خانه',price:600},
+  {id:'kot',name:'کت ۷ بر ۰',price:900}];
+const POSTERBY={}; POSTERS.forEach(q=>POSTERBY[q.id]=q);
+if(!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){ this.rect(x,y,w,h); };
+const PW=1.1, PH=1.55, PY=1.8;   // poster size and centre height inside the house
+const PFONT='Vazirmatn,Tahoma,sans-serif';
+function pSuit(g,ch,x,y,size,col){ g.fillStyle=col; g.font=`bold ${size}px Arial,sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillText(ch,x,y); }
+function posterTex(id){
+  return canvasTex(440,620,(g,w,h)=>{
+    const frame=(c1,c2)=>{ const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,c1); gr.addColorStop(1,c2); g.fillStyle=gr; g.fillRect(0,0,w,h);
+      g.strokeStyle='#d4af37'; g.lineWidth=10; g.strokeRect(10,10,w-20,h-20); g.strokeStyle='rgba(255,230,160,.5)'; g.lineWidth=3; g.strokeRect(26,26,w-52,h-52); };
+    g.textAlign='center'; g.textBaseline='middle';
+    if(id==='king'){
+      frame('#0d2a63','#050c1f');
+      g.fillStyle='#ffd77a'; g.beginPath(); g.moveTo(120,200); g.lineTo(140,110); g.lineTo(190,160); g.lineTo(220,90); g.lineTo(250,160); g.lineTo(300,110); g.lineTo(320,200); g.closePath(); g.fill();
+      g.fillRect(120,205,200,22);
+      pSuit(g,'♠',w/2,370,250,'#f4efe6'); pSuit(g,'♠',w/2,370,250,'rgba(255,215,122,.18)');
+      g.fillStyle='#ffd77a'; g.font=`bold 30px ${PFONT}`; g.fillText('K',62,62); g.fillText('K',w-62,h-62);
+      g.font=`bold 58px ${PFONT}`; g.fillText('شاه حکم',w/2,545);
+    } else if(id==='aces'){
+      frame('#0c5a35','#06331d');
+      const suits=[['♠','#10151f'],['♥','#c42a3a'],['♦','#c42a3a'],['♣','#10151f']];
+      suits.forEach((st,i)=>{
+        const cx=120+(i%2)*200, cy=190+Math.floor(i/2)*230;
+        g.save(); g.translate(cx+50,cy); g.rotate((i%2?1:-1)*0.07);
+        g.fillStyle='#f6f2e6'; g.beginPath(); g.roundRect(-70,-100,140,200,14); g.fill(); g.strokeStyle='#d4af37'; g.lineWidth=3; g.stroke();
+        g.fillStyle=st[1]; g.font=`bold 34px ${PFONT}`; g.fillText('A',-46,-72); pSuit(g,st[0],0,6,92,st[1]); g.restore();
+      });
+      g.fillStyle='#ffd77a'; g.font=`bold 52px ${PFONT}`; g.fillText('چهار آس',w/2,572);
+    } else if(id==='logo'){
+      frame('#7a1020','#2b050b');
+      [[-0.45,'♠','#10151f'],[-0.15,'♥','#c42a3a'],[0.15,'♦','#c42a3a'],[0.45,'♣','#10151f']].forEach(([a,ch,col])=>{
+        g.save(); g.translate(w/2,300); g.rotate(a); g.translate(0,-70);
+        g.fillStyle='#f6f2e6'; g.beginPath(); g.roundRect(-52,-80,104,160,12); g.fill(); g.strokeStyle='#d4af37'; g.lineWidth=2.5; g.stroke();
+        pSuit(g,ch,0,0,64,col); g.restore();
+      });
+      g.fillStyle='#ffd77a'; g.font=`bold 96px ${PFONT}`; g.fillText('حکم‌خانه',w/2,95);
+      g.font=`bold 34px ${PFONT}`; g.fillStyle='#fff3c4'; g.fillText('بازی حکم سه‌بعدی',w/2,555);
+    } else {
+      frame('#111111','#2a0a0a');
+      g.fillStyle='#d4af37'; g.font=`bold 190px ${PFONT}`; g.fillText('۷',130,270); g.fillStyle='#e04555'; g.fillText('۰',w-130,270);
+      g.fillStyle='#f4efe6'; g.font='bold 120px Arial,sans-serif'; g.fillText('–',w/2,265);
+      pSuit(g,'♠',90,455,60,'#f4efe6'); pSuit(g,'♥',185,455,60,'#e04555'); pSuit(g,'♦',255,455,60,'#e04555'); pSuit(g,'♣',350,455,60,'#f4efe6');
+      g.fillStyle='#ffd77a'; g.font=`bold 84px ${PFONT}`; g.fillText('کت!',w/2,548);
+    }
+  });
+}
+const POSTERTEX={}; POSTERS.forEach(q=>POSTERTEX[q.id]=posterTex(q.id));
+const posterURL=id=>POSTERTEX[id].image.toDataURL('image/png');
+// --- shop wall (west wall, behind the bed and sofa) ---
+const SHOPPOSTERS=[], posterPlates=[];
+function drawPosterPlate(i){
+  const q=POSTERS[i], pl=posterPlates[i], c=pl.cv.getContext('2d'), w=320, h=96, own=!!SAVE.pOwn[q.id];
+  c.fillStyle='rgba(10,30,70,.94)'; c.fillRect(0,0,w,h); c.strokeStyle='#d4af37'; c.lineWidth=5; c.strokeRect(3,3,w-6,h-6);
+  c.textAlign='center'; c.textBaseline='middle'; c.fillStyle='#f4efe6'; c.font=`bold 32px ${PFONT}`; c.fillText('پوستر «'+q.name+'»',w/2,32,w-24);
+  c.fillStyle=own?'#7dff9a':'#ffd77a'; c.font=`bold 34px ${PFONT}`; c.fillText(own?'✔ خریداری شد':fmtNum(q.price)+' سکه',w/2,70,w-24);
+  pl.tex.needsUpdate=true;
+}
+{
+  const zs=[-4.5,-1.5,1.5,4.5];
+  POSTERS.forEach((q,i)=>{
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(PW,PH),new THREE.MeshBasicMaterial({map:POSTERTEX[q.id],color:0xeeeeee}));
+    m.rotation.y=Math.PI/2; m.position.set(SH.x0+0.22,2.3,zs[i]); m.userData.poster=q.id; shopIn.add(m); SHOPPOSTERS.push(m);
+    const fr=new THREE.Mesh(new THREE.BoxGeometry(0.04,PH+0.1,PW+0.1),gM(0x3a2616,.7)); fr.position.set(SH.x0+0.2,2.3,zs[i]); shopIn.add(fr);
+    const cv=document.createElement('canvas'); cv.width=320; cv.height=96; const tex=new THREE.CanvasTexture(cv); tex.colorSpace=THREE.SRGBColorSpace;
+    posterPlates.push({cv,tex});
+    const pm=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.27),new THREE.MeshBasicMaterial({map:tex,color:0xeeeeee})); pm.rotation.y=Math.PI/2; pm.position.set(SH.x0+0.22,1.3,zs[i]); shopIn.add(pm);
+    drawPosterPlate(i);
+  });
+}
+async function askBuyPoster(id){
+  const q=POSTERBY[id]; if(!q) return;
+  if(SAVE.pOwn[id]){ toast('این پوستر را قبلاً خریده‌اید؛ از کوله‌پشتی داخل خانه نصبش کنید',3500); return; }
+  const r=await modal(`<h2>🖼 خرید پوستر</h2><div>آیا می‌خواهید پوستر «${q.name}» را بخرید؟</div><div class="gold">قیمت: ${fmtNum(q.price)} سکه</div><img src="${posterURL(id)}" style="height:170px;border-radius:8px;margin:8px 0">`,[{label:'بله',value:true,cls:'ok'},{label:'خیر',value:false,cls:'alt'}]);
+  if(!r) return;
+  if(SAVE.money<q.price){ toast('سکه‌ی کافی ندارید؛ بازی ببرید و سکه جمع کنید'); return; }
+  addMoney(-q.price); SAVE.pOwn[id]=1; persist(); POSTERS.forEach((_,i)=>drawPosterPlate(i)); Snd.fanfare&&Snd.fanfare();
+  toast('پوستر «'+q.name+'» خریداری شد؛ از 🎒 کوله‌پشتی داخل خانه روی دیوار بچینید',4500);
+}
+// --- hanging posters inside the house ---
+const posterMeshes={};
+function spawnPoster(id){
+  const at=SAVE.pAt[id]; if(!at||!POSTERBY[id]) return;
+  if(posterMeshes[id]){ houseIn.remove(posterMeshes[id]); }
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(PW,PH),new THREE.MeshBasicMaterial({map:POSTERTEX[id],color:0xeeeeee}));
+  m.position.set(at.x,PY,at.z); m.rotation.y=at.a; houseIn.add(m); posterMeshes[id]=m;
+}
+function removePoster(id){
+  if(posterMeshes[id]){ houseIn.remove(posterMeshes[id]); delete posterMeshes[id]; }
+  delete SAVE.pAt[id]; persist(); toast('پوستر برداشته شد؛ در کوله‌پشتی هست');
+}
+POSTERS.forEach(q=>{ if(SAVE.pOwn[q.id]&&SAVE.pAt[q.id]&&isFinite(SAVE.pAt[q.id].x)&&isFinite(SAVE.pAt[q.id].z)&&isFinite(SAVE.pAt[q.id].a)) spawnPoster(q.id); else delete SAVE.pAt[q.id]; });
+// window and board positions on the house walls (a poster must stay clear of them): [wall axis, wall line, position along the wall, half-width to keep free]
+const POSTER_FIX=[['x',-HW/2,HZ0+1.7,1.35],['x',-HW/2,HZ0+11,1.35],['x',HW/2,HZ0+11,1.35],['x',HW/2,HZ0+2.2,1.35],
+  ['z',HZ0,-6.5,1.35],['z',HZ0,6.5,1.35],['z',HZ1,-5,1.35],['z',HZ1,2.5,1.35],['x',-HW/2,HZ0+5.2,2.5]];
+function rayBox(ox,oz,dx,dz,b){   // horizontal ray vs box: returns {t,axis} of the entry point or null
+  let t0=0.05,t1=1e9,ax=null;
+  if(Math.abs(dx)<1e-9){ if(ox<b[0]||ox>b[1]) return null; } else { let a=(b[0]-ox)/dx,c=(b[1]-ox)/dx; if(a>c){ const k=a;a=c;c=k; } if(a>t0){ t0=a; ax='x'; } t1=Math.min(t1,c); if(t0>t1) return null; }
+  if(Math.abs(dz)<1e-9){ if(oz<b[2]||oz>b[3]) return null; } else { let a=(b[2]-oz)/dz,c=(b[3]-oz)/dz; if(a>c){ const k=a;a=c;c=k; } if(a>t0){ t0=a; ax='z'; } t1=Math.min(t1,c); if(t0>t1) return null; }
+  return ax?{t:t0,axis:ax}:null;
+}
+function posterSpot(id){
+  if(!inHouse()) return null;
+  const dx=-Math.sin(P.yaw), dz=-Math.cos(P.yaw);
+  let best=null;
+  for(const w of HWALLS){ const r=rayBox(P.x,P.z,dx,dz,w.b); if(r&&r.t<5&&(!best||r.t<best.t)) best={t:r.t,axis:r.axis,w}; }
+  if(!best) return null;
+  for(const b of WALLS){ if(HWALLS.some(w=>w.b===b)) continue; const r=rayBox(P.x,P.z,dx,dz,b); if(r&&r.t<best.t) return null; }   // furniture in the way
+  const hx=P.x+dx*best.t, hz=P.z+dz*best.t, b=best.w.b, off=best.w.off;
+  let x,z,a,u,line,axis=best.axis;
+  if(axis==='x'){ const n=dx>0?-1:1; line=n>0?b[1]:b[0]; x=line+n*off; z=Math.round(Math.min(b[3]-0.7,Math.max(b[2]+0.7,hz))*20)/20; a=n>0?Math.PI/2:-Math.PI/2; u=z; }
+  else { const n=dz>0?-1:1; line=n>0?b[3]:b[2]; z=line+n*off; x=Math.round(Math.min(b[1]-0.7,Math.max(b[0]+0.7,hx))*20)/20; a=n>0?0:Math.PI; u=x; }
+  if(Math.abs(b[axis==='x'?3:1]-b[axis==='x'?2:0])<1.4) return {x,z,a,ok:false};   // wall segment too narrow
+  let ok=true;
+  for(const f of POSTER_FIX){ if(f[0]===axis&&Math.abs(f[1]-line)<0.6&&Math.abs(f[2]-u)<f[3]+PW/2) ok=false; }
+  for(const q of POSTERS){ const at=SAVE.pAt[q.id]; if(!at||q.id===id) continue; if(Math.abs(at.a-a)<0.01&&Math.abs((axis==='x'?at.x-x:at.z-z))<0.2&&Math.abs((axis==='x'?at.z-z:at.x-x))<PW+0.15) ok=false; }
+  return {x,z,a,ok};
+}
+function startPosterPlacement(id){
+  PL.on=true; PL.poster=id; PL.spot=null;
+  const G=new THREE.Group(), m=new THREE.Mesh(new THREE.PlaneGeometry(PW,PH),new THREE.MeshBasicMaterial({map:POSTERTEX[id],color:0x88ff99,transparent:true,opacity:.8,depthWrite:false})); G.add(m); G.visible=false;
+  scene.add(G); PL.G=G; PL.pm=m; world.state='place';
+  document.body.classList.add('placing','pp');
+  showHint('رو به دیوار بایستید؛ پوستر روی دیوار روبه‌رو نشان داده می‌شود · سبز = مجاز، قرمز = غیرمجاز · ✓ برای نصب');
+}
+function updatePosterPlace(){
+  const sp=posterSpot(PL.poster); PL.spot=sp;
+  if(!sp){ PL.G.visible=false; PL.ok=false; return; }
+  PL.G.visible=true; PL.ok=sp.ok; PL.G.position.set(sp.x,PY,sp.z); PL.G.rotation.y=sp.a; PL.G.position.y=PY;
+  PL.pm.material.color.setHex(sp.ok?0x88ff99:0xff6677);
+}
+function confirmPoster(){
+  const sp=PL.spot;
+  if(!sp){ toast('رو به یک دیوار داخل خانه بایستید'); return; }
+  if(!sp.ok){ toast('اینجا نمی‌شود؛ پنجره، تابلو یا پوستر دیگری هست'); return; }
+  Snd.click(); const id=PL.poster;
+  SAVE.pAt[id]={x:sp.x,z:sp.z,a:sp.a}; persist(); spawnPoster(id); endPlacement(); toast('✓ پوستر نصب شد');
+}
 
 // ---------- lucky wheel (rewarded video ad -> spin -> coins) ----------
 const WHEEL={prizes:[5,500,10,100,1000,20,750],w:[30,3.5,25,20,0.5,20,1],perDay:6,free:1,rewardPlace:'b12ce43f-c72b-4ee9-97ce-1c561ee7c76a'};   // rewardPlace: Adivery rewarded placement id (fill in when you create it)
@@ -3529,6 +3686,43 @@ $('exitBtn').onclick=async()=>{
   if(ok) abortGame();
 };
 
+
+// ---------- how to play (rules) ----------
+async function openRules(){
+  await modal(`<h2>📖 راهنما و قوانین</h2><div class="small" style="text-align:right;line-height:1.9;max-height:56vh;overflow:auto;padding:2px 6px">
+  <b>🃏 کلیات</b><br>حکم یک بازی ۴ نفره و دو تیمه است. شما و بازیکن روبه‌رویتان هم‌تیمی هستید. هر دست ۱۳ حرکت (دور) دارد و تیمی که ۷ حرکت ببرد، آن دست را می‌برد.<br><br>
+  <b>👑 حاکم و حکم</b><br>اولین نفری که آس بگیرد «حاکم» می‌شود. حاکم ۵ کارت اول خود را می‌بیند و یکی از چهار خال (♠ ♥ ♦ ♣) را به‌عنوان «حکم» انتخاب می‌کند. بعد بقیه‌ی کارت‌ها پخش می‌شود.<br><br>
+  <b>▶ نحوه‌ی بازی</b><br>• حاکم اولین کارت را می‌اندازد.<br>• هر بازیکن اگر خالِ همان دور را دارد، باید همان خال را بازی کند.<br>• اگر آن خال را ندارد، می‌تواند حکم یا هر کارت دیگری بیندازد.<br>• کارت حکم از همه‌ی خال‌های دیگر قوی‌تر است. در غیر این صورت بزرگ‌ترین کارتِ هم‌خال می‌برد (آس بزرگ‌ترین است).<br>• برنده‌ی هر دور، دور بعد را شروع می‌کند.<br><br>
+  <b>🏆 امتیاز</b><br>• بردن یک دست = ۱ امتیاز<br>• اگر تیم حاکم همه‌ی ۷ حرکت را بدون باخت ببرد = «کت» و ۲ امتیاز<br>• اگر تیم مقابل (غیر حاکم) دست را ببرد، حاکم عوض می‌شود («حاکم‌کُشی»).<br>• اگر تیم مقابل با کت ببرد = «حاکم‌کُشی با کت» و ۳ امتیاز<br><br>
+  <b>⚡ حالت‌ها</b><br>• <b>کلاسیک:</b> اولین تیمی که به ۷ امتیاز برسد برنده است.<br>• <b>سرعتی:</b> اولین تیمی که ۳ دست ببرد برنده است (جایزه نصف است).<br><br>
+  <b>💰 سکه و فروشگاه</b><br>با بردن بازی سکه می‌گیرید: آسان ۱۰۰، متوسط ۲۵۰، سخت ۵۰۰. با سکه در «حاکم شاپ» (۴۹ متر غرب میز) مبل، اجاق، یخچال، وان، تخت، کوله‌پشتی، طرح کارت و پوستر می‌خرید و داخل خانه می‌چینید.<br><br>
+  <b>🎡 گردونه</b><br>هر روز یک چرخش رایگان و تا ۵ چرخش دیگر با دیدن تبلیغ دارید.<br><br>
+  <b>👥 بازی با دوستان</b><br>روی پد جلوی در خانه بروید تا به لابی بروید. یک نفر «تشکیل اتاق» را می‌زند و بقیه «ورود به اتاق دوستان» را. برای معرفی گوشی‌ها به اینترنت نیاز است.<br><br>
+  <b>💾 ذخیره‌ی اطلاعات</b><br>سکه‌ها و خریدها روی همین گوشی ذخیره می‌شود. اگر برنامه را حذف کنید یا گوشی را عوض کنید، پاک می‌شوند.
+  </div>`,[{label:'متوجه شدم',value:true,cls:'full'}]);
+}
+// ---------- Android back button / app in background ----------
+function androidBack(){
+  const shown=id=>{ const e=$(id); return e&&/\bshow\b/.test(e.className); };
+  for(const id of ['confirm','settings','modal']){
+    if(!shown(id)) continue;
+    const x=$(id).querySelector('.xbtn'); if(x){ x.click(); return; }
+    const o=$(id); o.className=''; o.innerHTML=''; return;
+  }
+  if(document.body.classList.contains('placing')){ $('plNo').click(); return; }
+  if(document.body.classList.contains('ingame')){ $('exitBtn').click(); return; }
+  if(document.body.classList.contains('lobby')){ const b=$('lobExit'); if(b){ b.click(); return; } }
+  askConfirm('<h2>خروج از بازی؟</h2><div>می‌خواهید از «حکم‌خانه» خارج شوید؟</div>','خروج','ماندن').then(ok=>{
+    if(ok){ try{ const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App; if(A&&A.exitApp) A.exitApp(); else window.close(); }catch(_){} }
+  });
+}
+{
+  const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+  if(A&&A.addListener){
+    try{ A.addListener('backButton',androidBack); }catch(_){}
+    try{ A.addListener('appStateChange',st=>{ Snd.setActive(!!(st&&st.isActive)); }); }catch(_){}
+  }
+}
 // ---------- settings (gear button, top right, always available) ----------
 const swRow=(k,label,on)=>`<div class="row"><span>${label}</span><button class="sw${on?' on':''}" data-k="${k}"></button></div>`;
 const segBtn=(v,l)=>`<button data-sp="${v}" class="${SET.speed===v?'on':''}">${l}</button>`;
@@ -3550,7 +3744,7 @@ function openSettings(){
     <div class="row"><span>سرعت بازی</span><div class="seg">${segBtn('slow','آهسته')}${segBtn('normal','معمولی')}${segBtn('fast','سریع')}</div></div>
     <div class="row"><span>کیفیت گرافیک</span><div class="seg">${qBtn('auto','خودکار')}${qBtn('high','بالا')}${qBtn('medium','متوسط')}${qBtn('low','پایین')}</div></div>
     <div class="small">«خودکار» خودش بر اساس روانی بازی کیفیت را تنظیم می‌کند. اگر بازی لگ دارد «پایین» را امتحان کنید.</div>
-    <div class="row" style="flex-wrap:wrap;gap:6px"><button data-my="comment" class="alt">⭐ نظر و امتیاز</button><button data-my="details" class="alt">🔄 صفحه بازی / به‌روزرسانی</button><button data-my="developer" class="alt">🎮 بازی‌های دیگر ما</button></div>
+    <div class="row" style="flex-wrap:wrap;gap:6px"><button data-x="rules" class="alt">📖 راهنما و قوانین</button><button data-my="comment" class="alt">⭐ نظر و امتیاز</button><button data-my="details" class="alt">🔄 صفحه بازی / به‌روزرسانی</button><button data-my="developer" class="alt">🎮 بازی‌های دیگر ما</button></div>
     </div><div class="btns">${deferredInstall?'<button data-x="install" class="alt">📲 نصب روی گوشی</button>':''}<button data-x="close">بستن</button></div></div>`;
   const vr=$('volR'); vr.oninput=()=>{ SET.vol=+vr.value; saveSet(); Snd.apply(); };
 }
@@ -3561,6 +3755,7 @@ $('settings').onclick=e=>{
   const b=e.target.closest('button'); if(!b) return;
   Snd.init(); Snd.click();
   if(b.dataset.my){ myketGo(b.dataset.my); }
+  else if(b.dataset.x==='rules'){ o.className=''; o.innerHTML=''; openRules(); }
   else if(b.dataset.x==='close'){ o.className=''; o.innerHTML=''; }
   else if(b.dataset.x==='install'){ if(deferredInstall){ deferredInstall.prompt(); deferredInstall=null; } o.className=''; o.innerHTML=''; }
   else if(b.dataset.k){
