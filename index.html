@@ -2401,7 +2401,10 @@ async function onlineSession(){
   }
 }
 // ---- ad banner on the empty Hakem Shop wall (placeholder until a real ad network is hooked in) ----
-const ADV={app:'08526e1a-0976-46da-8ab7-bcf98bad17eb',place:'fd378299-d82f-4bc4-83bf-8f321dc83319',sdk:'https://cdn.jsdelivr.net/npm/adivery-js@1.0.6/dist/adivery.mjs',state:0,ad:null,shown:false};
+// Adivery: the installed Android app uses the Android panel keys; the website version keeps the web panel keys
+const IS_APK=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const ADK=IS_APK?{app:'9ba8b78c-a4dd-4029-af38-b403841d73a1',place:'3d33469d-9f09-4a3b-8bdf-9764fc0cada4',reward:'8adae461-4922-4ebe-9127-c39dcc7dbee3'}:{app:'08526e1a-0976-46da-8ab7-bcf98bad17eb',place:'fd378299-d82f-4bc4-83bf-8f321dc83319',reward:'b12ce43f-c72b-4ee9-97ce-1c561ee7c76a'};
+const ADV={app:ADK.app,place:ADK.place,sdk:'https://cdn.jsdelivr.net/npm/adivery-js@1.0.6/dist/adivery.mjs',state:0,ad:null,shown:false};
 const adCv=document.createElement('canvas'); adCv.width=640; adCv.height=200;
 const adTex=new THREE.CanvasTexture(adCv); adTex.colorSpace=THREE.SRGBColorSpace;
 function adDraw(ad,img){
@@ -2747,7 +2750,7 @@ function confirmPoster(){
 }
 
 // ---------- lucky wheel (rewarded video ad -> spin -> coins) ----------
-const WHEEL={prizes:[5,500,10,100,1000,20,750],w:[30,3.5,25,20,0.5,20,1],perDay:6,free:1,rewardPlace:'b12ce43f-c72b-4ee9-97ce-1c561ee7c76a'};   // rewardPlace: Adivery rewarded placement id (fill in when you create it)
+const WHEEL={prizes:[5,500,10,100,1000,20,750],w:[30,3.5,25,20,0.5,20,1],perDay:6,free:1,rewardPlace:ADK.reward};   // rewardPlace: Adivery rewarded placement id (fill in when you create it)
 const WCOLS=['#1f8a8a','#b23a3a','#2a4f96','#c9a227','#6b3fa0','#2f9e5a','#d4682a'];
 function wheelLeft(){
   const day=new Date().toDateString(); const w=SAVE.wheel;
